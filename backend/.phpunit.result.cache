@@ -1,0 +1,1 @@
+{"version":2,"defects":[],"times":{"CodeLingo\\Tests\\Support\\ConfigTest::testGetReturnsValueFromEnvironment":0.002,"CodeLingo\\Tests\\Support\\ConfigTest::testGetReturnsDefaultWhenMissing":0,"CodeLingo\\Tests\\Support\\ConfigTest::testIsProductionOnlyWhenAppEnvIsProduction":0}}
