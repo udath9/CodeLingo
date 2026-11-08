@@ -2,7 +2,12 @@
 
 declare(strict_types=1);
 
+use CodeLingo\Middleware\AuthMiddleware;
+use CodeLingo\Middleware\CsrfGuard;
+use CodeLingo\Middleware\RoleMiddleware;
+use CodeLingo\Support\ApiException;
 use CodeLingo\Support\Config;
+use CodeLingo\Support\Request;
 use CodeLingo\Support\Response;
 use FastRoute\Dispatcher;
 
@@ -16,8 +21,13 @@ error_reporting(E_ALL);
 // Work in UTC. Each learner's own timezone is applied later (streaks, leaderboard).
 date_default_timezone_set('UTC');
 
-// Last-resort handler: any unexpected problem becomes a generic JSON 500.
+// Last-resort handler. ApiException = an expected error with its own status code;
+// anything else is a bug, so we log it and send a generic 500.
 set_exception_handler(static function (Throwable $e): void {
+    if ($e instanceof ApiException) {
+        Response::error($e->errorCode, $e->getMessage(), $e->status, $e->fields);
+    }
+
     error_log('Unhandled exception: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     Response::error('server_error', 'Something went wrong on our side.', 500);
 });
@@ -36,12 +46,32 @@ if ($path !== '/api' && !str_starts_with($path, '/api/')) {
 }
 $path = substr($path, 4) ?: '/';
 
-// Find the matching route and run its controller.
+$request = new Request($method, $path);
+
+// CSRF protection for every state-changing request.
+(new CsrfGuard())->handle($request);
+
+// Find the matching route, run its middleware, then its controller.
 $result = $dispatcher->dispatch($method, $path);
 
 if ($result[0] === Dispatcher::FOUND) {
-    [$class, $action] = $result[1];
-    (new $class())->$action($result[2]);
+    $handler = $result[1];
+    [$class, $action] = $handler;
+    $middleware = $handler[2] ?? [];
+
+    $registry = [
+        'auth' => AuthMiddleware::class,
+        'role' => RoleMiddleware::class,
+    ];
+
+    foreach ($middleware as $spec) {
+        // "role:admin,instructor" -> name "role", args ["admin", "instructor"]
+        [$name, $argString] = array_pad(explode(':', $spec, 2), 2, '');
+        $args = $argString === '' ? [] : explode(',', $argString);
+        (new $registry[$name]())->handle($request, $args);
+    }
+
+    (new $class())->$action($request, $result[2]);
 } elseif ($result[0] === Dispatcher::METHOD_NOT_ALLOWED) {
     header('Allow: ' . implode(', ', $result[1]));
     Response::error('method_not_allowed', 'Method not allowed.', 405);

@@ -13,3 +13,10 @@ paste below code in file-"httpd-vhosts.conf"
            FallbackResource /index.php
        </Directory>
    </VirtualHost>
+
+
+
+    cd /d D:\CodeLingo
+    C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < database\create_db.sql
+    C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 codelingo < database\schema.sql
+    C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 codelingo < database\seed.sql

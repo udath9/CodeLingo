@@ -6,6 +6,7 @@ namespace CodeLingo\Controllers;
 
 use CodeLingo\Support\Config;
 use CodeLingo\Support\Database;
+use CodeLingo\Support\Request;
 use CodeLingo\Support\Response;
 use Throwable;
 
@@ -13,7 +14,7 @@ use Throwable;
 final class HealthController
 {
     /** @param array<string,string> $params route placeholders (none here) */
-    public function index(array $params = []): void
+    public function index(Request $request, array $params = []): void
     {
         $database = 'up';
         try {

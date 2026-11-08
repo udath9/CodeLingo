@@ -2,13 +2,26 @@
 
 declare(strict_types=1);
 
+use CodeLingo\Controllers\AuthController;
 use CodeLingo\Controllers\HealthController;
+use CodeLingo\Controllers\PingController;
 use FastRoute\RouteCollector;
 
 /**
  * All API routes. Paths are written WITHOUT the /api prefix.
- * Each handler is [ControllerClass, 'method'].
+ * A handler is [ControllerClass, 'method'] or [ControllerClass, 'method', ['middleware', ...]].
+ * Middleware names: 'auth' (must be logged in) and 'role:admin,instructor' (role must match).
  */
 return static function (RouteCollector $r): void {
     $r->addRoute('GET', '/health', [HealthController::class, 'index']);
+
+    // Authentication
+    $r->addRoute('POST', '/auth/register', [AuthController::class, 'register']);
+    $r->addRoute('POST', '/auth/login', [AuthController::class, 'login']);
+    $r->addRoute('POST', '/auth/logout', [AuthController::class, 'logout']);
+    $r->addRoute('GET', '/auth/me', [AuthController::class, 'me', ['auth']]);
+
+    // TEMPORARY: role checks (removed in Phase 7)
+    $r->addRoute('GET', '/instructor/ping', [PingController::class, 'instructor', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('GET', '/admin/ping', [PingController::class, 'admin', ['auth', 'role:admin']]);
 };
