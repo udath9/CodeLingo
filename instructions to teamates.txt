@@ -1,0 +1,15 @@
+instructions to teamates
+in php.ini file remove ":" in thins line ";extension=zip" so it should be"extension=zip"
+
+paste below code in file-"httpd-vhosts.conf"
+
+   Listen 8088
+   <VirtualHost *:8088>
+       ServerName localhost
+       DocumentRoot "D:/CodeLingo/backend/public"
+       <Directory "D:/CodeLingo/backend/public">
+           Require all granted
+           AllowOverride None
+           FallbackResource /index.php
+       </Directory>
+   </VirtualHost>
