@@ -17,7 +17,7 @@ final class Config
     {
         $dotenv = Dotenv::createImmutable($backendDir);
         $dotenv->load();
-        $dotenv->required(['APP_ENV', 'APP_URL'])->notEmpty();
+        $dotenv->required(['APP_ENV', 'APP_URL', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'])->notEmpty();
     }
 
     /** Get one setting, or the default if it is missing. */
