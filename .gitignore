@@ -1,0 +1,17 @@
+# secrets - never commit
+.env
+backend/.env
+
+# PHP dependencies
+backend/vendor/
+
+# Node
+node_modules/
+frontend/dist/
+
+# logs and OS/editor files
+*.log
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
