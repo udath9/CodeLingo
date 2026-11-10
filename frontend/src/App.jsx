@@ -1,61 +1,47 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from './api/health.js'
+import { Route, Routes } from 'react-router-dom'
+import AppLayout from './components/AppLayout.jsx'
+import AdminHome from './pages/admin/AdminHome.jsx'
+import InstructorHome from './pages/instructor/InstructorHome.jsx'
+import LearnerHome from './pages/learner/LearnerHome.jsx'
+import LandingPage from './pages/public/LandingPage.jsx'
+import LoginPage from './pages/public/LoginPage.jsx'
+import NotFoundPage from './pages/public/NotFoundPage.jsx'
+import RegisterPage from './pages/public/RegisterPage.jsx'
+import StatusPage from './pages/public/StatusPage.jsx'
+import GuestRoute from './routes/GuestRoute.jsx'
+import ProtectedRoute from './routes/ProtectedRoute.jsx'
 
 export default function App() {
-  const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState({ status: 'loading', data: null, error: null })
-
-  useEffect(() => {
-    let cancelled = false
-
-    getHealth()
-      .then((data) => {
-        if (!cancelled) setState({ status: 'ok', data, error: null })
-      })
-      .catch((err) => {
-        if (!cancelled) setState({ status: 'error', data: null, error: err.message })
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [attempt])
-
-  function retry() {
-    setState({ status: 'loading', data: null, error: null })
-    setAttempt((n) => n + 1)
-  }
-
   return (
-    <main className="container py-5 app-shell">
-      <h1 className="display-5 fw-bold">CodeLingo</h1>
-      <p className="text-secondary">Learn Java, one small win at a time.</p>
+    <Routes>
+      <Route element={<AppLayout />}>
+        {/* Anyone */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/status" element={<StatusPage />} />
 
-      <section className="card shadow-sm mt-4" aria-live="polite">
-        <div className="card-body">
-          <h2 className="h5 card-title">API connection</h2>
+        {/* Only when logged out */}
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
 
-          {state.status === 'loading' && <p className="mb-0">Checking the server…</p>}
+        {/* Must be logged in */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/learn" element={<LearnerHome />} />
+        </Route>
 
-          {state.status === 'ok' && (
-            <>
-              <p className="text-success fw-semibold">The API is up ✔</p>
-              <pre className="bg-light p-3 rounded mb-0">
-                {JSON.stringify(state.data, null, 2)}
-              </pre>
-            </>
-          )}
+        {/* Instructors and admins */}
+        <Route element={<ProtectedRoute roles={['instructor', 'admin']} />}>
+          <Route path="/instructor" element={<InstructorHome />} />
+        </Route>
 
-          {state.status === 'error' && (
-            <>
-              <p className="text-danger">Could not reach the API: {state.error}</p>
-              <button className="btn btn-primary" onClick={retry}>
-                Try again
-              </button>
-            </>
-          )}
-        </div>
-      </section>
-    </main>
+        {/* Admins only */}
+        <Route element={<ProtectedRoute roles={['admin']} />}>
+          <Route path="/admin" element={<AdminHome />} />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
