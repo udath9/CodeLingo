@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CodeLingo\Controllers\AuthController;
 use CodeLingo\Controllers\HealthController;
+use CodeLingo\Controllers\LessonController;
+use CodeLingo\Controllers\PathController;
 use CodeLingo\Controllers\PingController;
 use FastRoute\RouteCollector;
 
@@ -20,6 +22,12 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/auth/login', [AuthController::class, 'login']);
     $r->addRoute('POST', '/auth/logout', [AuthController::class, 'logout']);
     $r->addRoute('GET', '/auth/me', [AuthController::class, 'me', ['auth']]);
+
+    // Learning (any logged-in user)
+    $r->addRoute('GET', '/paths', [PathController::class, 'index', ['auth']]);
+    $r->addRoute('GET', '/paths/{id:\d+}', [PathController::class, 'show', ['auth']]);
+    $r->addRoute('GET', '/lessons/{id:\d+}', [LessonController::class, 'show', ['auth']]);
+    $r->addRoute('POST', '/lessons/{id:\d+}/complete', [LessonController::class, 'complete', ['auth']]);
 
     // TEMPORARY: role checks (removed in Phase 7)
     $r->addRoute('GET', '/instructor/ping', [PingController::class, 'instructor', ['auth', 'role:instructor,admin']]);
