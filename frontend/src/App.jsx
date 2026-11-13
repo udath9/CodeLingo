@@ -3,6 +3,7 @@ import AppLayout from './components/AppLayout.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
 import LearnerHome from './pages/learner/LearnerHome.jsx'
+import LessonPage from './pages/learner/LessonPage.jsx'
 import LandingPage from './pages/public/LandingPage.jsx'
 import LoginPage from './pages/public/LoginPage.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
@@ -28,6 +29,7 @@ export default function App() {
         {/* Must be logged in */}
         <Route element={<ProtectedRoute />}>
           <Route path="/learn" element={<LearnerHome />} />
+          <Route path="/lessons/:id" element={<LessonPage />} />
         </Route>
 
         {/* Instructors and admins */}
