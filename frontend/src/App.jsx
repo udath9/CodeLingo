@@ -4,6 +4,7 @@ import AdminHome from './pages/admin/AdminHome.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
 import LearnerHome from './pages/learner/LearnerHome.jsx'
 import LessonPage from './pages/learner/LessonPage.jsx'
+import QuizPage from './pages/learner/QuizPage.jsx'
 import LandingPage from './pages/public/LandingPage.jsx'
 import LoginPage from './pages/public/LoginPage.jsx'
 import NotFoundPage from './pages/public/NotFoundPage.jsx'
@@ -30,6 +31,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/learn" element={<LearnerHome />} />
           <Route path="/lessons/:id" element={<LessonPage />} />
+          <Route path="/quizzes/:id" element={<QuizPage />} />
         </Route>
 
         {/* Instructors and admins */}

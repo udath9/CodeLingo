@@ -103,11 +103,10 @@ export default function LessonPage() {
     )
   }
 
-  const { lesson, has_quiz: hasQuiz, exercise_count: exerciseCount } = state.data
+  const { lesson, has_quiz: hasQuiz, quiz_id: quizId, exercise_count: exerciseCount } = state.data
   const prevLessonId = state.data.prev_lesson_id
   const nextLessonId = state.data.next_lesson_id
   const isDone = lesson.status === 'completed'
-  const needsMore = hasQuiz || exerciseCount > 0
 
   return (
     <>
@@ -138,11 +137,31 @@ export default function LessonPage() {
                 You finished the path! Back to the map
               </Link>
             )}
+            {hasQuiz && quizId && (
+              <p className="mt-3 mb-0">
+                <Link to={`/quizzes/${quizId}`}>Retake the quiz</Link>
+              </p>
+            )}
           </div>
         </div>
-      ) : needsMore ? (
+      ) : hasQuiz ? (
+        <div className="card shadow-sm">
+          <div className="card-body text-center">
+            <p className="h5">Ready for the quiz?</p>
+            <p className="text-secondary">
+              Pass the quiz to complete this lesson. You can try again as often as you like.
+            </p>
+            <Link className="btn btn-primary btn-lg w-100" to={`/quizzes/${quizId}`}>
+              Take the quiz
+            </Link>
+            {exerciseCount > 0 && (
+              <p className="small text-secondary mt-3 mb-0">This lesson also has coding exercises to finish.</p>
+            )}
+          </div>
+        </div>
+      ) : exerciseCount > 0 ? (
         <div className="alert alert-info mb-0">
-          Next up: the quiz and coding exercises for this lesson. Finish them to complete the lesson.
+          Next up: the coding exercises for this lesson. Finish them to complete the lesson.
         </div>
       ) : (
         <button className="btn btn-primary btn-lg w-100" onClick={handleComplete} disabled={completing}>
