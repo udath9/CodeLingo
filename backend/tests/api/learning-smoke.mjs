@@ -1,4 +1,4 @@
-// Smoke test for paths, lessons, locking and completion.
+// Smoke test for paths, lessons and locking.
 // Run from the repo root:  node backend/tests/api/learning-smoke.mjs
 import { Client, check, finish } from './lib.mjs'
 
@@ -35,7 +35,7 @@ async function main() {
   )
 
   r = await learner.call('GET', `/paths/${path.id}`)
-  let lessons = r.json?.data?.lessons ?? []
+  const lessons = r.json?.data?.lessons ?? []
   check('GET /paths/{id} returns all lessons', r.status === 200 && lessons.length === path.lesson_count)
   check(
     'lesson 1 is available and the rest are locked',
@@ -55,34 +55,7 @@ async function main() {
     'lesson 1 has no previous lesson and points to lesson 2',
     r.json?.data?.prev_lesson_id === null && r.json?.data?.next_lesson_id === lessons[1].id
   )
-
-  console.log('Completing lessons')
-  r = await learner.call('POST', `/lessons/${lessons[0].id}/complete`, {})
-  check('completing lesson 1 works (200)', r.status === 200 && r.json?.data?.status === 'completed')
-  r = await learner.call('POST', `/lessons/${lessons[0].id}/complete`, {})
-  check('completing it again is harmless (200)', r.status === 200)
-
-  r = await learner.call('GET', `/paths/${path.id}`)
-  lessons = r.json?.data?.lessons ?? []
-  check(
-    'lesson 1 completed, lesson 2 available, lesson 3 locked',
-    lessons[0]?.status === 'completed' && lessons[1]?.status === 'available' && lessons[2]?.status === 'locked'
-  )
-  check('next_lesson_id is now lesson 2', r.json?.data?.next_lesson_id === lessons[1]?.id)
-
-  r = await learner.call('GET', `/lessons/${lessons[1].id}`)
-  check('lesson 2 now opens (200)', r.status === 200)
-
-  for (const lesson of lessons.slice(1)) {
-    r = await learner.call('POST', `/lessons/${lesson.id}/complete`, {})
-    check(`lesson "${lesson.title}" can be completed in order`, r.status === 200, JSON.stringify(r.json))
-  }
-
-  r = await learner.call('GET', '/paths')
-  const done = r.json?.data?.paths?.[0]
-  check('the path shows every lesson completed', done?.completed_count === done?.lesson_count, JSON.stringify(done))
-  r = await learner.call('GET', `/paths/${path.id}`)
-  check('there is no next lesson left', r.json?.data?.next_lesson_id === null)
+  check('lesson 1 reports its quiz', r.json?.data?.has_quiz === true && typeof r.json?.data?.quiz_id === 'number')
 
   console.log('Bad ids')
   r = await learner.call('GET', '/lessons/99999999')

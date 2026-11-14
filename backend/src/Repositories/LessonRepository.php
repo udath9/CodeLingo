@@ -10,17 +10,18 @@ use CodeLingo\Support\Database;
 final class LessonRepository
 {
     /**
-     * Published lessons of a path in order, with this learner's completion flag and
-     * whether the lesson has a quiz (with questions) or published coding exercises.
+     * Published lessons of a path in order, with this learner's completion flag, the id of the
+     * lesson's quiz (only if it has questions) and the number of published coding exercises.
      */
     public function listForPath(int $pathId, int $userId): array
     {
         $stmt = Database::connection()->prepare(
             "SELECT l.id, l.title, l.order_no, l.xp_reward,
                     (lp.status = 'completed') AS completed,
-                    (SELECT COUNT(*) FROM quizzes q
-                       JOIN questions qu ON qu.quiz_id = q.id
-                      WHERE q.lesson_id = l.id) AS has_quiz,
+                    (SELECT q.id FROM quizzes q
+                      WHERE q.lesson_id = l.id
+                        AND EXISTS (SELECT 1 FROM questions qu WHERE qu.quiz_id = q.id)
+                      LIMIT 1) AS quiz_id,
                     (SELECT COUNT(*) FROM coding_exercises e
                       WHERE e.lesson_id = l.id AND e.is_published = 1) AS exercise_count
                FROM lessons l
@@ -31,6 +32,22 @@ final class LessonRepository
         $stmt->execute(['user_id' => $userId, 'path_id' => $pathId]);
 
         return $stmt->fetchAll();
+    }
+
+    /** The path id of a published lesson (in a published path), or null. */
+    public function findPathId(int $lessonId): ?int
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT l.path_id
+               FROM lessons l
+               JOIN learning_paths p ON p.id = l.path_id AND p.is_published = 1
+              WHERE l.id = :id AND l.is_published = 1
+              LIMIT 1'
+        );
+        $stmt->execute(['id' => $lessonId]);
+        $pathId = $stmt->fetchColumn();
+
+        return $pathId === false ? null : (int) $pathId;
     }
 
     /** A published lesson (in a published path) with its Markdown content. */
@@ -49,7 +66,11 @@ final class LessonRepository
         return $row === false ? null : $row;
     }
 
-    /** Used by the content importer. Returns "created" or "updated". */
+    /**
+     * Used by the content importer.
+     *
+     * @return array{id: int, action: string} the lesson id and "created" or "updated"
+     */
     public function upsertFromContent(
         int $pathId,
         int $orderNo,
@@ -57,7 +78,7 @@ final class LessonRepository
         string $contentMd,
         int $xpReward,
         int $createdBy
-    ): string {
+    ): array {
         $pdo = Database::connection();
 
         $find = $pdo->prepare('SELECT id FROM lessons WHERE path_id = :path_id AND order_no = :order_no LIMIT 1');
@@ -77,7 +98,7 @@ final class LessonRepository
                 'id'         => $id,
             ]);
 
-            return 'updated';
+            return ['id' => (int) $id, 'action' => 'updated'];
         }
 
         $insert = $pdo->prepare(
@@ -93,6 +114,6 @@ final class LessonRepository
             'created_by' => $createdBy,
         ]);
 
-        return 'created';
+        return ['id' => (int) $pdo->lastInsertId(), 'action' => 'created'];
     }
 }

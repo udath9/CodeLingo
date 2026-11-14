@@ -77,23 +77,8 @@ final class LearningService
             throw new ApiException('not_found', 'Lesson not found.', 404);
         }
 
-        $list = $this->lessonsWithStatus((int) $lesson['path_id'], $userId);
-
-        $index = null;
-        foreach ($list as $i => $entry) {
-            if ($entry['id'] === $lessonId) {
-                $index = $i;
-                break;
-            }
-        }
-        if ($index === null) {
-            throw new ApiException('not_found', 'Lesson not found.', 404);
-        }
-
-        $entry = $list[$index];
-        if ($entry['status'] === 'locked') {
-            throw new ApiException('lesson_locked', 'Finish the previous lesson first.', 403);
-        }
+        $context = $this->locate((int) $lesson['path_id'], $lessonId, $userId);
+        $entry = $context['entry'];
 
         return [
             'lesson' => [
@@ -105,22 +90,40 @@ final class LearningService
                 'status'     => $entry['status'],
             ],
             'has_quiz'       => $entry['has_quiz'],
+            'quiz_id'        => $entry['quiz_id'],
             'exercise_count' => $entry['exercise_count'],
-            'prev_lesson_id' => $list[$index - 1]['id'] ?? null,
-            'next_lesson_id' => $list[$index + 1]['id'] ?? null,
+            'prev_lesson_id' => $context['prev_lesson_id'],
+            'next_lesson_id' => $context['next_lesson_id'],
         ];
     }
 
-    /** Marks a lesson completed if the learner has finished everything the lesson requires. */
+    /**
+     * Checks that a lesson exists and is unlocked for this learner (throws 404 or 403 otherwise).
+     * Returns the lesson's list entry plus the ids of the previous and next lessons.
+     *
+     * @return array{entry: array<string,mixed>, prev_lesson_id: ?int, next_lesson_id: ?int}
+     */
+    public function lessonContext(int $lessonId, int $userId): array
+    {
+        $pathId = $this->lessons->findPathId($lessonId);
+        if ($pathId === null) {
+            throw new ApiException('not_found', 'Lesson not found.', 404);
+        }
+
+        return $this->locate($pathId, $lessonId, $userId);
+    }
+
+    /** The "Complete lesson" button. Only lessons without a quiz or exercises can be completed this way. */
     public function completeLesson(int $lessonId, int $userId): array
     {
-        $data = $this->getLesson($lessonId, $userId); // also checks that the lesson exists and is unlocked
+        $context = $this->lessonContext($lessonId, $userId);
+        $entry = $context['entry'];
 
-        if ($data['lesson']['status'] !== 'completed') {
-            if ($data['has_quiz'] && !$this->progress->hasPassedQuiz($userId, $lessonId)) {
+        if ($entry['status'] !== 'completed') {
+            if ($entry['has_quiz'] && !$this->progress->hasPassedQuiz($userId, $lessonId)) {
                 throw new ApiException('quiz_not_passed', 'Pass the quiz for this lesson first.', 409);
             }
-            if ($data['exercise_count'] > 0 && $this->progress->countUnpassedExercises($userId, $lessonId) > 0) {
+            if ($entry['exercise_count'] > 0 && $this->progress->countUnpassedExercises($userId, $lessonId) > 0) {
                 throw new ApiException('exercises_not_passed', 'Pass all coding exercises for this lesson first.', 409);
             }
 
@@ -131,8 +134,62 @@ final class LearningService
         return [
             'lesson_id'      => $lessonId,
             'status'         => 'completed',
-            'next_lesson_id' => $data['next_lesson_id'],
+            'next_lesson_id' => $context['next_lesson_id'],
         ];
+    }
+
+    /**
+     * Called after a quiz or exercise is passed. A lesson is complete when its quiz is passed and
+     * all its coding exercises are passed. Returns whether it is complete now.
+     *
+     * @return array{completed: bool, next_lesson_id: ?int}
+     */
+    public function completeIfRequirementsMet(int $lessonId, int $userId): array
+    {
+        $context = $this->lessonContext($lessonId, $userId);
+        $entry = $context['entry'];
+        $completed = $entry['status'] === 'completed';
+
+        if (!$completed) {
+            $quizOk = $entry['quiz_id'] === null || $this->progress->hasPassedQuiz($userId, $lessonId);
+            $exercisesOk = $entry['exercise_count'] === 0
+                || $this->progress->countUnpassedExercises($userId, $lessonId) === 0;
+
+            if ($quizOk && $exercisesOk) {
+                $this->progress->markCompleted($userId, $lessonId);
+                // Phase 4: award lesson XP, update streak and badges here (one transaction).
+                $completed = true;
+            }
+        }
+
+        return ['completed' => $completed, 'next_lesson_id' => $context['next_lesson_id']];
+    }
+
+    /**
+     * Finds a lesson inside its path's list and refuses locked or unknown lessons.
+     *
+     * @return array{entry: array<string,mixed>, prev_lesson_id: ?int, next_lesson_id: ?int}
+     */
+    private function locate(int $pathId, int $lessonId, int $userId): array
+    {
+        $list = $this->lessonsWithStatus($pathId, $userId);
+
+        foreach ($list as $index => $entry) {
+            if ($entry['id'] !== $lessonId) {
+                continue;
+            }
+            if ($entry['status'] === 'locked') {
+                throw new ApiException('lesson_locked', 'Finish the previous lesson first.', 403);
+            }
+
+            return [
+                'entry'          => $entry,
+                'prev_lesson_id' => $list[$index - 1]['id'] ?? null,
+                'next_lesson_id' => $list[$index + 1]['id'] ?? null,
+            ];
+        }
+
+        throw new ApiException('not_found', 'Lesson not found.', 404);
     }
 
     /** Lessons of a path in the shape the API returns. */
@@ -146,7 +203,8 @@ final class LearningService
             'order_no'       => (int) $row['order_no'],
             'xp_reward'      => (int) $row['xp_reward'],
             'status'         => $row['status'],
-            'has_quiz'       => (int) $row['has_quiz'] > 0,
+            'quiz_id'        => $row['quiz_id'] === null ? null : (int) $row['quiz_id'],
+            'has_quiz'       => $row['quiz_id'] !== null,
             'exercise_count' => (int) $row['exercise_count'],
         ], $rows);
     }

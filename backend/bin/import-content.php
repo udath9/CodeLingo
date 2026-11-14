@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-// Imports the lesson Markdown files into the database.
+// Imports lesson and quiz Markdown files into the database.
 // Run from the repo root:   php backend\bin\import-content.php
-// Safe to run again: lessons are matched by path + number and updated.
+// Safe to run again: lessons are updated and each quiz is rebuilt from its file.
 
 use CodeLingo\Repositories\LessonRepository;
 use CodeLingo\Repositories\PathRepository;
+use CodeLingo\Repositories\QuizRepository;
 use CodeLingo\Support\Config;
+use CodeLingo\Support\QuizContentParser;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -56,9 +58,15 @@ if ($files === []) {
 }
 
 $lessons = new LessonRepository();
+$quizzes = new QuizRepository();
+$hadErrors = false;
 
 foreach ($files as $file) {
     $name = basename($file);
+
+    if (str_ends_with($name, '.quiz.md')) {
+        continue; // quizzes are imported together with their lesson, below
+    }
 
     // "03-operators.md" -> lesson number 3
     if (preg_match('/^(\d+)-/', $name, $number) !== 1) {
@@ -66,20 +74,38 @@ foreach ($files as $file) {
         continue;
     }
 
-    [$meta, $body] = parseLesson((string) file_get_contents($file));
-    if (($meta['title'] ?? '') === '') {
-        echo "Skipping $name (no title in the header)\n";
-        continue;
+    try {
+        [$meta, $body] = parseLesson((string) file_get_contents($file));
+        if (($meta['title'] ?? '') === '') {
+            echo "Skipping $name (no title in the header)\n";
+            continue;
+        }
+
+        $result = $lessons->upsertFromContent(
+            (int) $path['id'],
+            (int) $number[1],
+            $meta['title'],
+            $body,
+            (int) ($meta['xp'] ?? 10),
+            (int) $path['created_by']
+        );
+        echo str_pad($result['action'], 8) . ' lesson ' . (int) $number[1] . ': ' . $meta['title'] . "\n";
+
+        $quizFile = substr($file, 0, -3) . '.quiz.md';
+        if (is_file($quizFile)) {
+            $quiz = QuizContentParser::parse((string) file_get_contents($quizFile));
+            $quizzes->replaceQuiz(
+                $result['id'],
+                $quiz['title'] ?? ($meta['title'] . ' quiz'),
+                $quiz['pass'],
+                $quiz['questions']
+            );
+            echo '         quiz: ' . count($quiz['questions']) . ' questions, pass mark ' . $quiz['pass'] . "%\n";
+        }
+    } catch (RuntimeException $e) {
+        fwrite(STDERR, "ERROR in $name: " . $e->getMessage() . "\n");
+        $hadErrors = true;
     }
-
-    $result = $lessons->upsertFromContent(
-        (int) $path['id'],
-        (int) $number[1],
-        $meta['title'],
-        $body,
-        (int) ($meta['xp'] ?? 10),
-        (int) $path['created_by']
-    );
-
-    echo str_pad($result, 8) . " lesson " . (int) $number[1] . ': ' . $meta['title'] . "\n";
 }
+
+exit($hadErrors ? 1 : 0);
