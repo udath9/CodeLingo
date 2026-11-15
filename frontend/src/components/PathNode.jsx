@@ -15,15 +15,14 @@ export default function PathNode({ lesson }) {
           {symbol}
         </span>
       ) : (
-        <Link
-          className={`path-node path-node--${lesson.status}`}
-          to={`/lessons/${lesson.id}`}
-          aria-label={label}
-        >
+        <Link className={`path-node path-node--${lesson.status}`} to={`/lessons/${lesson.id}`} aria-label={label}>
           {symbol}
         </Link>
       )}
-      <div className="path-title">{lesson.title}</div>
+      <div className="path-label">
+        <span className="tech-label">L-{String(lesson.order_no).padStart(2, '0')}</span>
+        <span className="path-title">{lesson.title}</span>
+      </div>
     </li>
   )
 }

@@ -33,7 +33,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto" style={{ maxWidth: 420 }}>
+      <div className="auth-panel">
+      <p className="tech-label mb-1">ACCESS // LOGIN</p>
       <h1 className="h3 mb-4">Log in</h1>
 
       {message && (

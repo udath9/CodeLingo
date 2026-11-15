@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { completeLesson, getLesson } from '../../api/learning.js'
 import MarkdownContent from '../../components/MarkdownContent.jsx'
 import PageSpinner from '../../components/PageSpinner.jsx'
+import RewardModal from '../../components/RewardModal.jsx'
+import { useProgress } from '../../context/ProgressContext.jsx'
 
 // Turns an API error into one of the page states.
 function stateFromError(err) {
@@ -18,6 +20,8 @@ export default function LessonPage() {
   const [completing, setCompleting] = useState(false)
   const [completeError, setCompleteError] = useState('')
   const [justCompleted, setJustCompleted] = useState(false)
+  const [rewards, setRewards] = useState(null)
+  const { refresh } = useProgress()
 
   useEffect(() => {
     let cancelled = false
@@ -45,7 +49,9 @@ export default function LessonPage() {
     setCompleteError('')
 
     try {
-      await completeLesson(id)
+      const data = await completeLesson(id)
+      setRewards(data.rewards)
+      refresh()
       setState((current) => ({
         ...current,
         data: { ...current.data, lesson: { ...current.data.lesson, status: 'completed' } },
@@ -111,6 +117,7 @@ export default function LessonPage() {
   return (
     <>
       {backLink}
+      <RewardModal rewards={rewards} onClose={() => setRewards(null)} />
       <h1 className="h3 mb-4">{lesson.title}</h1>
 
       <MarkdownContent>{lesson.content_md}</MarkdownContent>

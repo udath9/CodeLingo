@@ -1,10 +1,40 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useProgress } from '../context/ProgressContext.jsx'
 import { homePathFor } from '../routes/homePath.js'
+import Logo from './Logo.jsx'
 
-// The shell around every page: top bar + page content.
+// `short` is the label used in the cramped mobile bottom bar.
+function navItemsFor(role) {
+  const items = [
+    { to: '/learn', label: 'Home', short: 'Home' },
+    { to: '/progress', label: 'Progress', short: 'Stats' },
+    { to: '/achievements', label: 'Badges', short: 'Badges' },
+    { to: '/leaderboard', label: 'Ranks', short: 'Ranks' },
+  ]
+  if (role === 'instructor' || role === 'admin') items.push({ to: '/instructor', label: 'Instructor', short: 'Teach' })
+  if (role === 'admin') items.push({ to: '/admin', label: 'Admin', short: 'Admin' })
+  return items
+}
+
+function Brand({ to }) {
+  return (
+    <Link className="brand" to={to}>
+      <span className="brand-mark">
+        <Logo size={38} decorative />
+      </span>
+      <span className="brand-text">CODELINGO</span>
+    </Link>
+  )
+}
+
+const linkClass = ({ isActive }) => `side-link${isActive ? ' is-active' : ''}`
+
+// The frame around every page: a sidebar (desktop) or top bar + bottom tabs (mobile) when logged in,
+// a simple header when logged out.
 export default function AppLayout() {
   const { user, loading, logout } = useAuth()
+  const { data: progress } = useProgress()
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -12,40 +42,103 @@ export default function AppLayout() {
     navigate('/', { replace: true })
   }
 
-  return (
-    <>
-      <nav className="navbar bg-body-tertiary border-bottom">
-        <div className="container app-shell">
-          <Link className="navbar-brand fw-bold" to={user ? homePathFor(user.role) : '/'}>
-            CodeLingo
-          </Link>
+  const skipLink = (
+    <a className="skip-link" href="#main">
+      Skip to content
+    </a>
+  )
 
-          <div className="d-flex align-items-center gap-2 ms-auto">
-            {loading ? null : user ? (
-              <>
-                <span className="small text-secondary d-none d-sm-inline">{user.display_name}</span>
-                <span className="badge text-bg-secondary text-capitalize">{user.role}</span>
-                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleLogout}>
-                  Log out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link className="btn btn-outline-primary btn-sm" to="/login">
-                  Log in
-                </Link>
-                <Link className="btn btn-primary btn-sm" to="/register">
-                  Sign up
-                </Link>
-              </>
-            )}
+  // Still asking the server who we are: show only the page (its own spinner).
+  if (loading) {
+    return (
+      <>
+        {skipLink}
+        <main id="main" className="public-main">
+          <Outlet />
+        </main>
+      </>
+    )
+  }
+
+  if (!user) {
+    return (
+      <>
+        {skipLink}
+        <header className="public-head on-dark">
+          <Brand to="/" />
+          <div className="d-flex gap-2">
+            <Link className="btn btn-outline-primary btn-sm" to="/login">
+              Log in
+            </Link>
+            <Link className="btn btn-primary btn-sm" to="/register">
+              Sign up
+            </Link>
           </div>
-        </div>
-      </nav>
+        </header>
+        <main id="main" className="public-main">
+          <Outlet />
+        </main>
+      </>
+    )
+  }
 
-      <main className="container py-4 app-shell">
-        <Outlet />
+  const items = navItemsFor(user.role)
+
+  return (
+    <div className="app">
+      {skipLink}
+
+      <aside className="sidebar on-dark">
+        <Brand to={homePathFor(user.role)} />
+        <p className="tech-label mt-2 mb-4">SYS // BETA 0.1</p>
+
+        <nav aria-label="Main" className="side-nav">
+          {items.map((item, index) => (
+            <NavLink key={item.to} to={item.to} className={linkClass}>
+              <span className="side-index">{String(index + 1).padStart(2, '0')}</span>
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="side-user">
+          <p className="tech-label mb-1">UID-{String(user.id).padStart(4, '0')}</p>
+          <p className="side-name">{user.display_name}</p>
+          <div className="d-flex flex-wrap gap-2 mb-3">
+            <span className="tag tag--lime">{user.role}</span>
+            {progress && <span className="tag">LVL {progress.xp.level}</span>}
+            {progress && <span className="tag">STREAK {progress.streak.current}</span>}
+          </div>
+          <button type="button" className="btn btn-outline-primary btn-sm w-100" onClick={handleLogout}>
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <header className="topbar on-dark">
+        <Brand to={homePathFor(user.role)} />
+        <div className="d-flex align-items-center gap-2">
+          {progress && <span className="tag tag--lime">LVL {progress.xp.level}</span>}
+          <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleLogout}>
+            Exit
+          </button>
+        </div>
+      </header>
+
+      <main id="main" className="app-main">
+        <div className="page">
+          <Outlet />
+        </div>
       </main>
-    </>
+
+      <nav className="bottomnav on-dark" aria-label="Main (mobile)">
+        {items.map((item, index) => (
+          <NavLink key={item.to} to={item.to} className={linkClass}>
+            <span className="side-index">{String(index + 1).padStart(2, '0')}</span>
+            <span>{item.short}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
   )
 }

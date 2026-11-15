@@ -50,7 +50,8 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto" style={{ maxWidth: 420 }}>
+      <div className="auth-panel">
+      <p className="tech-label mb-1">ACCESS // NEW USER</p>
       <h1 className="h3 mb-4">Create your account</h1>
 
       {message && (

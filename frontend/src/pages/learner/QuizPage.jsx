@@ -6,9 +6,12 @@ import PageSpinner from '../../components/PageSpinner.jsx'
 import QuestionCard, { emptyAnswer, hasAnswer } from '../../components/QuestionCard.jsx'
 import QuizResults from '../../components/QuizResults.jsx'
 import '../../styles/quiz.css'
+import RewardModal from '../../components/RewardModal.jsx'
+import { useProgress } from '../../context/ProgressContext.jsx'
 
 export default function QuizPage() {
   const { id } = useParams()
+  const { refresh } = useProgress()
 
   // Loading the quiz
   const [attempt, setAttempt] = useState(0)
@@ -128,6 +131,7 @@ export default function QuizPage() {
     try {
       const data = await submitQuiz(quiz.quiz.id, answers)
       setResult(data)
+      refresh()
       window.scrollTo(0, 0)
     } catch (err) {
       setError(err.message)
@@ -147,8 +151,17 @@ export default function QuizPage() {
   }
 
   if (result) {
-    return <QuizResults quiz={quiz} result={result} answers={answers} onRetry={handleRetry} />
-  }
+  return (
+    <>
+      <RewardModal
+        key={result.attempt.id}
+        rewards={result.rewards}
+        onClose={() => setResult((current) => (current ? { ...current, rewards: null } : current))}
+      />
+      <QuizResults quiz={quiz} result={result} answers={answers} onRetry={handleRetry} />
+    </>
+  )
+}
 
   const answered = index + (feedback ? 1 : 0)
   const percent = Math.round((answered / total) * 100)

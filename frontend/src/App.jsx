@@ -2,8 +2,11 @@ import { Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
+import AchievementsPage from './pages/learner/AchievementsPage.jsx'
+import LeaderboardPage from './pages/learner/LeaderboardPage.jsx'
 import LearnerHome from './pages/learner/LearnerHome.jsx'
 import LessonPage from './pages/learner/LessonPage.jsx'
+import ProgressPage from './pages/learner/ProgressPage.jsx'
 import QuizPage from './pages/learner/QuizPage.jsx'
 import LandingPage from './pages/public/LandingPage.jsx'
 import LoginPage from './pages/public/LoginPage.jsx'
@@ -30,6 +33,9 @@ export default function App() {
         {/* Must be logged in */}
         <Route element={<ProtectedRoute />}>
           <Route path="/learn" element={<LearnerHome />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/achievements" element={<AchievementsPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/lessons/:id" element={<LessonPage />} />
           <Route path="/quizzes/:id" element={<QuizPage />} />
         </Route>
