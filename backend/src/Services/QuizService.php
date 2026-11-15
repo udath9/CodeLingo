@@ -86,7 +86,10 @@ final class QuizService
         throw new ApiException('not_found', 'Question not found.', 404);
     }
 
-    /** Grades a whole attempt, saves it, and completes the lesson if the requirements are met. */
+    /**
+     * Grades a whole attempt and saves it. If it passes, the quiz XP (first pass only) and the lesson XP
+     * (if the lesson is now complete) are paid together and returned as "rewards".
+     */
     public function submit(int $quizId, int $userId, array $input): array
     {
         $quiz = $this->requireQuiz($quizId);
@@ -105,12 +108,15 @@ final class QuizService
 
         $lessonCompleted = $context['entry']['status'] === 'completed';
         $nextLessonId = $context['next_lesson_id'];
+        $rewards = null;
 
         if ($graded['passed']) {
-            $done = $this->learning->completeIfRequirementsMet($lessonId, $userId);
+            $done = $this->learning->completeIfRequirementsMet($lessonId, $userId, [
+                GamificationService::quizEvent($quizId, $graded['perfect']),
+            ]);
             $lessonCompleted = $done['completed'];
             $nextLessonId = $done['next_lesson_id'];
-            // Phase 4: award quiz XP (first pass only, +10 for 100%), streak and badges here, in one transaction.
+            $rewards = $done['rewards'];
         }
 
         // Now that the attempt is saved, it is safe to reveal the right answers and explanations.
@@ -158,6 +164,7 @@ final class QuizService
                 'completed'      => $lessonCompleted,
                 'next_lesson_id' => $nextLessonId,
             ],
+            'rewards'      => $rewards,
         ];
     }
 

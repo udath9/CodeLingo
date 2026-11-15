@@ -26,6 +26,14 @@ final class Request
         return isset($_SERVER[$key]) ? (string) $_SERVER[$key] : null;
     }
 
+    /** A query-string value, e.g. query('scope') for /leaderboard?scope=weekly. */
+    public function query(string $key): ?string
+    {
+        $value = $_GET[$key] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
     public function contentType(): string
     {
         return strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? ''));

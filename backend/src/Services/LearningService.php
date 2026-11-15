@@ -15,7 +15,8 @@ final class LearningService
     public function __construct(
         private PathRepository $paths = new PathRepository(),
         private LessonRepository $lessons = new LessonRepository(),
-        private ProgressRepository $progress = new ProgressRepository()
+        private ProgressRepository $progress = new ProgressRepository(),
+        private GamificationService $gamification = new GamificationService()
     ) {
     }
 
@@ -113,7 +114,10 @@ final class LearningService
         return $this->locate($pathId, $lessonId, $userId);
     }
 
-    /** The "Complete lesson" button. Only lessons without a quiz or exercises can be completed this way. */
+    /**
+     * The "Complete lesson" button. Only lessons without a quiz or exercises can be completed this way.
+     * Pays the lesson XP (once) and returns what was earned.
+     */
     public function completeLesson(int $lessonId, int $userId): array
     {
         $context = $this->lessonContext($lessonId, $userId);
@@ -128,23 +132,30 @@ final class LearningService
             }
 
             $this->progress->markCompleted($userId, $lessonId);
-            // Phase 4: award lesson XP, update streak and badges here (one transaction).
         }
+
+        // The ledger makes this safe to repeat: XP is only ever paid once per lesson.
+        $rewards = $this->gamification->award($userId, [
+            GamificationService::lessonEvent($lessonId, $entry['xp_reward']),
+        ]);
 
         return [
             'lesson_id'      => $lessonId,
             'status'         => 'completed',
             'next_lesson_id' => $context['next_lesson_id'],
+            'rewards'        => $rewards,
         ];
     }
 
     /**
      * Called after a quiz or exercise is passed. A lesson is complete when its quiz is passed and
-     * all its coding exercises are passed. Returns whether it is complete now.
+     * all its coding exercises are passed. Any $extraEvents (for example the quiz XP) are paid in the
+     * same award as the lesson XP, so the learner gets one combined summary.
      *
-     * @return array{completed: bool, next_lesson_id: ?int}
+     * @param list<array<string,mixed>> $extraEvents
+     * @return array{completed: bool, next_lesson_id: ?int, rewards: ?array<string,mixed>}
      */
-    public function completeIfRequirementsMet(int $lessonId, int $userId): array
+    public function completeIfRequirementsMet(int $lessonId, int $userId, array $extraEvents = []): array
     {
         $context = $this->lessonContext($lessonId, $userId);
         $entry = $context['entry'];
@@ -157,12 +168,20 @@ final class LearningService
 
             if ($quizOk && $exercisesOk) {
                 $this->progress->markCompleted($userId, $lessonId);
-                // Phase 4: award lesson XP, update streak and badges here (one transaction).
                 $completed = true;
             }
         }
 
-        return ['completed' => $completed, 'next_lesson_id' => $context['next_lesson_id']];
+        $events = $extraEvents;
+        if ($completed) {
+            $events[] = GamificationService::lessonEvent($lessonId, $entry['xp_reward']);
+        }
+
+        return [
+            'completed'      => $completed,
+            'next_lesson_id' => $context['next_lesson_id'],
+            'rewards'        => $events === [] ? null : $this->gamification->award($userId, $events),
+        ];
     }
 
     /**

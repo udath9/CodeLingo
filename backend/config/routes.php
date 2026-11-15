@@ -7,6 +7,7 @@ use CodeLingo\Controllers\HealthController;
 use CodeLingo\Controllers\LessonController;
 use CodeLingo\Controllers\PathController;
 use CodeLingo\Controllers\PingController;
+use CodeLingo\Controllers\ProgressController;
 use CodeLingo\Controllers\QuizController;
 use FastRoute\RouteCollector;
 
@@ -34,6 +35,11 @@ return static function (RouteCollector $r): void {
     $r->addRoute('GET', '/quizzes/{id:\d+}', [QuizController::class, 'show', ['auth']]);
     $r->addRoute('POST', '/quizzes/{id:\d+}/check', [QuizController::class, 'check', ['auth']]);
     $r->addRoute('POST', '/quizzes/{id:\d+}/submit', [QuizController::class, 'submit', ['auth']]);
+
+    // Progress, badges and leaderboard
+    $r->addRoute('GET', '/progress', [ProgressController::class, 'index', ['auth']]);
+    $r->addRoute('GET', '/achievements', [ProgressController::class, 'achievements', ['auth']]);
+    $r->addRoute('GET', '/leaderboard', [ProgressController::class, 'leaderboard', ['auth']]);
 
     // TEMPORARY: role checks (removed in Phase 7)
     $r->addRoute('GET', '/instructor/ping', [PingController::class, 'instructor', ['auth', 'role:instructor,admin']]);
