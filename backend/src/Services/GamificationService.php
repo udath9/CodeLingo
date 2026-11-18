@@ -46,6 +46,12 @@ final class GamificationService
         ];
     }
 
+        /** XP for the first pass of a coding exercise (the amount already has any hint penalty taken off). */
+    public static function exerciseEvent(int $exerciseId, int $xp): array
+    {
+        return ['type' => 'exercise', 'source_id' => $exerciseId, 'xp' => $xp, 'label' => 'Exercise passed'];
+    }
+
     /**
      * Records the events, awards badges, updates the streak and daily activity, refreshes the stats.
      * Returns a summary the UI can celebrate (XP gained, level up, streak, new badges).

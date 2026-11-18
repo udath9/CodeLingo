@@ -1,32 +1,8 @@
 // Smoke test for XP, levels, streaks, badges, the dashboard and the leaderboard.
 // Apache and MySQL must be running and the content imported (php backend\bin\import-content.php).
 // Run from the repo root:  node backend/tests/api/gamification-smoke.mjs
-// The exact XP numbers follow backend/config/gamification.php and the seeded badges.
-import { Client, check, finish } from './lib.mjs'
-
-// Takes a quiz. The right answers are discovered by submitting an empty attempt first
-// (the server reveals them after a submit). wrongFirst answers the first question wrongly on purpose.
-async function takeQuiz(client, quizId, { wrongFirst = false } = {}) {
-  const quiz = (await client.call('GET', `/quizzes/${quizId}`)).json.data
-  const reveal = (await client.call('POST', `/quizzes/${quizId}/submit`, { answers: {} })).json.data.results
-
-  const answers = {}
-  for (const question of quiz.questions) {
-    const row = reveal.find((r) => r.question_id === question.id)
-    if (question.type === 'mcq_single') answers[question.id] = row.correct_option_ids[0]
-    else if (question.type === 'mcq_multi') answers[question.id] = row.correct_option_ids
-    else answers[question.id] = row.accepted_answers[0]
-  }
-
-  if (wrongFirst) {
-    const first = quiz.questions[0]
-    if (first.type === 'mcq_single') answers[first.id] = first.options.find((o) => o.id !== answers[first.id]).id
-    else if (first.type === 'mcq_multi') answers[first.id] = []
-    else answers[first.id] = 'definitely-wrong'
-  }
-
-  return client.call('POST', `/quizzes/${quizId}/submit`, { answers })
-}
+// Lessons 2 to 5 have coding exercises, so a quiz alone no longer completes them (see exercise-smoke.mjs).
+import { Client, check, finish, takeQuiz } from './lib.mjs'
 
 const badgeNames = (rewards) => (rewards?.new_badges ?? []).map((b) => b.name).sort()
 
@@ -88,52 +64,44 @@ async function main() {
   rewards = r.json?.data?.rewards
   check('doing it again pays nothing', rewards?.xp_gained === 0 && rewards.new_badges.length === 0, JSON.stringify(rewards))
 
-  console.log('Lessons 2 to 5: perfect quizzes')
-  for (let i = 1; i < 5; i++) {
-    r = await takeQuiz(learner, lessons[i].quiz_id)
-    rewards = r.json?.data?.rewards
-    const last = i === 4
-    check(
-      `lesson ${i + 1}: quiz 30 + lesson 10${last ? ' + Path Finisher 50' : ''} XP`,
-      rewards?.xp_gained === (last ? 90 : 40),
-      JSON.stringify(rewards)
-    )
-    if (i === 1) check('level 2 is reached on lesson 2', rewards.level === 2 && rewards.leveled_up === true)
-    if (last) {
-      check('Path Finisher is earned', JSON.stringify(badgeNames(rewards)) === JSON.stringify(['Path Finisher']))
-      check('level 3 is reached on lesson 5', rewards.level === 3 && rewards.leveled_up === true)
-    }
-  }
+  console.log('Lesson 2: a perfect quiz, but the lesson also has a coding exercise')
+  r = await takeQuiz(learner, lessons[1].quiz_id)
+  rewards = r.json?.data?.rewards
+  check('a perfect first quiz pays 30 XP and no lesson XP yet', rewards?.xp_gained === 30, JSON.stringify(rewards))
+  check('level 2 is reached at exactly 100 XP', rewards?.level === 2 && rewards.leveled_up === true)
+  check('the lesson is not complete yet', r.json.data.lesson.completed === false)
+  r = await learner.call('GET', `/paths/${pathId}`)
+  check('lesson 3 is still locked', r.json.data.lessons[2].status === 'locked')
 
   console.log('The dashboard')
   r = await learner.call('GET', '/progress')
   p = r.json.data
-  check('total XP 280 and level 3', p.xp.total === 280 && p.xp.level === 3, JSON.stringify(p.xp))
-  check('80 XP into the level, 100 to the next', p.xp.into_level === 80 && p.xp.for_next_level === 100)
+  check('total XP 100 and level 2', p.xp.total === 100 && p.xp.level === 2, JSON.stringify(p.xp))
+  check('0 XP into the level, 100 to the next', p.xp.into_level === 0 && p.xp.for_next_level === 100)
   check('streak 1 and active today', p.streak.current === 1 && p.streak.longest === 1 && p.streak.active_today === true)
-  check("today's calendar cell shows the XP", p.calendar[29].active === true && p.calendar[29].xp === 280)
-  check('the path is 100% done and there is nothing to continue', p.paths[0].percent === 100 && p.continue === null)
-  check('5 quizzes passed and history is listed', p.quizzes.passed_count === 5 && p.quizzes.recent.length > 0 && !!p.quizzes.recent[0].lesson_title)
-  check('4 badges earned', p.badges.earned_count === 4 && p.badges.recent.length === 3)
+  check("today's calendar cell shows the XP", p.calendar[29].active === true && p.calendar[29].xp === 100)
+  check('the path is 20% done and "continue" points to lesson 2', p.paths[0].percent === 20 && p.continue?.lesson_id === lessons[1].id)
+  check('2 quizzes passed and history is listed', p.quizzes.passed_count === 2 && p.quizzes.recent.length > 0 && !!p.quizzes.recent[0].lesson_title)
+  check('3 badges earned', p.badges.earned_count === 3 && p.badges.recent.length === 3)
 
   console.log('Badges')
   r = await learner.call('GET', '/achievements')
   const list = r.json.data.achievements
   const earnedNames = list.filter((a) => a.earned).map((a) => a.name).sort()
   check(
-    'the right 4 badges are earned',
-    JSON.stringify(earnedNames) === JSON.stringify(['First Steps', 'Path Finisher', 'Perfect Score', 'Quiz Starter']),
+    'the right 3 badges are earned',
+    JSON.stringify(earnedNames) === JSON.stringify(['First Steps', 'Perfect Score', 'Quiz Starter']),
     JSON.stringify(earnedNames)
   )
   const level5 = list.find((a) => a.name === 'Level 5')
-  check('"Level 5" shows progress 3 of 5', level5?.earned === false && level5.progress.current === 3 && level5.progress.target === 5)
+  check('"Level 5" shows progress 2 of 5', level5?.earned === false && level5.progress.current === 2 && level5.progress.target === 5)
 
   console.log('Leaderboard')
   for (const scope of ['weekly', 'alltime']) {
     r = await learner.call('GET', `/leaderboard?scope=${scope}`)
     const board = r.json?.data
     check(`${scope}: works with 1 to 20 entries`, r.status === 200 && board.entries.length >= 1 && board.entries.length <= 20)
-    check(`${scope}: you are ranked with 280 XP`, Number.isInteger(board.me.rank) && board.me.rank >= 1 && board.me.xp === 280)
+    check(`${scope}: you are ranked with 100 XP`, Number.isInteger(board.me.rank) && board.me.rank >= 1 && board.me.xp === 100)
     check(
       `${scope}: entries only show rank, name, level and XP`,
       board.entries.every((e) => JSON.stringify(Object.keys(e).sort()) === JSON.stringify(['display_name', 'is_me', 'level', 'rank', 'xp']))

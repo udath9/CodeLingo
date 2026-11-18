@@ -57,3 +57,28 @@ export class Client {
     return { status: res.status, json }
   }
 }
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Takes a quiz. The right answers are discovered by submitting an empty attempt first
+// (the server reveals them after a submit). wrongFirst answers the first question wrongly on purpose.
+export async function takeQuiz(client, quizId, { wrongFirst = false } = {}) {
+  const quiz = (await client.call('GET', `/quizzes/${quizId}`)).json.data
+  const reveal = (await client.call('POST', `/quizzes/${quizId}/submit`, { answers: {} })).json.data.results
+
+  const answers = {}
+  for (const question of quiz.questions) {
+    const row = reveal.find((r) => r.question_id === question.id)
+    if (question.type === 'mcq_single') answers[question.id] = row.correct_option_ids[0]
+    else if (question.type === 'mcq_multi') answers[question.id] = row.correct_option_ids
+    else answers[question.id] = row.accepted_answers[0]
+  }
+
+  if (wrongFirst) {
+    const first = quiz.questions[0]
+    if (first.type === 'mcq_single') answers[first.id] = first.options.find((o) => o.id !== answers[first.id]).id
+    else if (first.type === 'mcq_multi') answers[first.id] = []
+    else answers[first.id] = 'definitely-wrong'
+  }
+
+  return client.call('POST', `/quizzes/${quizId}/submit`, { answers })
+}

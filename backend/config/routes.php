@@ -10,6 +10,7 @@ use CodeLingo\Controllers\PingController;
 use CodeLingo\Controllers\ProgressController;
 use CodeLingo\Controllers\QuizController;
 use FastRoute\RouteCollector;
+use CodeLingo\Controllers\ExerciseController;
 
 /**
  * All API routes. Paths are written WITHOUT the /api prefix.
@@ -44,4 +45,10 @@ return static function (RouteCollector $r): void {
     // TEMPORARY: role checks (removed in Phase 7)
     $r->addRoute('GET', '/instructor/ping', [PingController::class, 'instructor', ['auth', 'role:instructor,admin']]);
     $r->addRoute('GET', '/admin/ping', [PingController::class, 'admin', ['auth', 'role:admin']]);
+
+        // Coding exercises
+    $r->addRoute('GET', '/exercises/{id:\d+}', [ExerciseController::class, 'show', ['auth']]);
+    $r->addRoute('POST', '/exercises/{id:\d+}/run', [ExerciseController::class, 'run', ['auth']]);
+    $r->addRoute('POST', '/exercises/{id:\d+}/submit', [ExerciseController::class, 'submit', ['auth']]);
+    $r->addRoute('GET', '/attempts/{id:\d+}', [ExerciseController::class, 'attempt', ['auth']]);
 };

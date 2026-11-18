@@ -8,6 +8,7 @@ use CodeLingo\Repositories\LessonRepository;
 use CodeLingo\Repositories\PathRepository;
 use CodeLingo\Repositories\ProgressRepository;
 use CodeLingo\Support\ApiException;
+use CodeLingo\Repositories\ExerciseRepository;
 
 /** Business rules for browsing paths and lessons and completing lessons. */
 final class LearningService
@@ -16,7 +17,8 @@ final class LearningService
         private PathRepository $paths = new PathRepository(),
         private LessonRepository $lessons = new LessonRepository(),
         private ProgressRepository $progress = new ProgressRepository(),
-        private GamificationService $gamification = new GamificationService()
+        private GamificationService $gamification = new GamificationService(),
+        private ExerciseRepository $exercises = new ExerciseRepository()
     ) {
     }
 
@@ -93,6 +95,7 @@ final class LearningService
             'has_quiz'       => $entry['has_quiz'],
             'quiz_id'        => $entry['quiz_id'],
             'exercise_count' => $entry['exercise_count'],
+            'exercises'      => $this->exercises->listForLesson($lessonId, $userId),
             'prev_lesson_id' => $context['prev_lesson_id'],
             'next_lesson_id' => $context['next_lesson_id'],
         ];

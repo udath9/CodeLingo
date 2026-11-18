@@ -2,14 +2,16 @@
 
 declare(strict_types=1);
 
-// Imports lesson and quiz Markdown files into the database.
+// Imports lesson, quiz and exercise Markdown files into the database.
 // Run from the repo root:   php backend\bin\import-content.php
-// Safe to run again: lessons are updated and each quiz is rebuilt from its file.
+// Safe to run again: lessons are updated; each quiz and each exercise is rebuilt from its file.
 
+use CodeLingo\Repositories\ExerciseRepository;
 use CodeLingo\Repositories\LessonRepository;
 use CodeLingo\Repositories\PathRepository;
 use CodeLingo\Repositories\QuizRepository;
 use CodeLingo\Support\Config;
+use CodeLingo\Support\ExerciseContentParser;
 use CodeLingo\Support\QuizContentParser;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -50,6 +52,13 @@ if ($path === null) {
     exit(1);
 }
 
+$exerciseRepo = new ExerciseRepository();
+$languageId = $exerciseRepo->languageIdForPath((int) $path['id']);
+if ($languageId === null) {
+    fwrite(STDERR, "The path's course has no programming language.\n");
+    exit(1);
+}
+
 $files = glob($contentDir . '/*.md') ?: [];
 sort($files);
 if ($files === []) {
@@ -64,8 +73,8 @@ $hadErrors = false;
 foreach ($files as $file) {
     $name = basename($file);
 
-    if (str_ends_with($name, '.quiz.md')) {
-        continue; // quizzes are imported together with their lesson, below
+    if (str_ends_with($name, '.quiz.md') || str_ends_with($name, '.exercise.md')) {
+        continue; // imported together with their lesson, below
     }
 
     // "03-operators.md" -> lesson number 3
@@ -73,6 +82,7 @@ foreach ($files as $file) {
         echo "Skipping $name (the file name must start with a number, like 01-hello.md)\n";
         continue;
     }
+    $lessonNumber = (int) $number[1];
 
     try {
         [$meta, $body] = parseLesson((string) file_get_contents($file));
@@ -83,13 +93,13 @@ foreach ($files as $file) {
 
         $result = $lessons->upsertFromContent(
             (int) $path['id'],
-            (int) $number[1],
+            $lessonNumber,
             $meta['title'],
             $body,
             (int) ($meta['xp'] ?? 10),
             (int) $path['created_by']
         );
-        echo str_pad($result['action'], 8) . ' lesson ' . (int) $number[1] . ': ' . $meta['title'] . "\n";
+        echo str_pad($result['action'], 8) . " lesson $lessonNumber: " . $meta['title'] . "\n";
 
         $quizFile = substr($file, 0, -3) . '.quiz.md';
         if (is_file($quizFile)) {
@@ -105,6 +115,25 @@ foreach ($files as $file) {
     } catch (RuntimeException $e) {
         fwrite(STDERR, "ERROR in $name: " . $e->getMessage() . "\n");
         $hadErrors = true;
+        continue;
+    }
+
+    // Every file like "04-grade.exercise.md" belongs to lesson 04.
+    $exerciseFiles = glob($contentDir . '/' . sprintf('%02d', $lessonNumber) . '-*.exercise.md') ?: [];
+    sort($exerciseFiles);
+
+    foreach ($exerciseFiles as $exerciseFile) {
+        try {
+            $exercise = ExerciseContentParser::parse((string) file_get_contents($exerciseFile));
+            $saved = $exerciseRepo->replaceExercise($result['id'], $languageId, (int) $path['created_by'], $exercise);
+
+            $hidden = count(array_filter($exercise['tests'], static fn (array $t): bool => !$t['visible']));
+            echo '         exercise: ' . $exercise['title'] . ' (' . count($exercise['tests']) . " tests, $hidden hidden, "
+                . $exercise['xp'] . ' XP) ' . $saved['action'] . "\n";
+        } catch (RuntimeException $e) {
+            fwrite(STDERR, 'ERROR in ' . basename($exerciseFile) . ': ' . $e->getMessage() . "\n");
+            $hadErrors = true;
+        }
     }
 }
 
