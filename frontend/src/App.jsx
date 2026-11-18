@@ -15,6 +15,7 @@ import RegisterPage from './pages/public/RegisterPage.jsx'
 import StatusPage from './pages/public/StatusPage.jsx'
 import GuestRoute from './routes/GuestRoute.jsx'
 import ProtectedRoute from './routes/ProtectedRoute.jsx'
+import ExercisePage from './pages/learner/ExercisePage.jsx'
 
 export default function App() {
   return (
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/lessons/:id" element={<LessonPage />} />
           <Route path="/quizzes/:id" element={<QuizPage />} />
+          <Route path="/exercises/:id" element={<ExercisePage />} />
         </Route>
 
         {/* Instructors and admins */}

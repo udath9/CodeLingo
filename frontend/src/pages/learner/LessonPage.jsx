@@ -15,13 +15,13 @@ function stateFromError(err) {
 
 export default function LessonPage() {
   const { id } = useParams()
+  const { refresh } = useProgress()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ status: 'loading', data: null, error: null })
   const [completing, setCompleting] = useState(false)
   const [completeError, setCompleteError] = useState('')
   const [justCompleted, setJustCompleted] = useState(false)
   const [rewards, setRewards] = useState(null)
-  const { refresh } = useProgress()
 
   useEffect(() => {
     let cancelled = false
@@ -109,15 +109,18 @@ export default function LessonPage() {
     )
   }
 
-  const { lesson, has_quiz: hasQuiz, quiz_id: quizId, exercise_count: exerciseCount } = state.data
+  const { lesson, has_quiz: hasQuiz, quiz_id: quizId } = state.data
+  const exercises = state.data.exercises ?? []
   const prevLessonId = state.data.prev_lesson_id
   const nextLessonId = state.data.next_lesson_id
   const isDone = lesson.status === 'completed'
+  const hasPractice = hasQuiz || exercises.length > 0
 
   return (
     <>
-      {backLink}
       <RewardModal rewards={rewards} onClose={() => setRewards(null)} />
+
+      {backLink}
       <h1 className="h3 mb-4">{lesson.title}</h1>
 
       <MarkdownContent>{lesson.content_md}</MarkdownContent>
@@ -130,8 +133,8 @@ export default function LessonPage() {
         </div>
       )}
 
-      {isDone ? (
-        <div className={`card border-success ${justCompleted ? 'celebrate' : ''}`} aria-live="polite">
+      {isDone && (
+        <div className={`card border-success mb-4 ${justCompleted ? 'celebrate' : ''}`} aria-live="polite">
           <div className="card-body text-center">
             <p className="h4 mb-1">{justCompleted ? '🎉 Lesson complete!' : '✔ You completed this lesson'}</p>
             {justCompleted && <p className="text-secondary mb-3">Nice work. Keep the momentum going.</p>}
@@ -144,33 +147,47 @@ export default function LessonPage() {
                 You finished the path! Back to the map
               </Link>
             )}
-            {hasQuiz && quizId && (
-              <p className="mt-3 mb-0">
-                <Link to={`/quizzes/${quizId}`}>Retake the quiz</Link>
-              </p>
-            )}
           </div>
         </div>
-      ) : hasQuiz ? (
-        <div className="card shadow-sm">
-          <div className="card-body text-center">
-            <p className="h5">Ready for the quiz?</p>
+      )}
+
+      {hasPractice && (
+        <section className="panel" aria-labelledby="practice-heading">
+          <p className="tech-label mb-1">{isDone ? 'PRACTICE // REPLAY ANY TIME' : 'PRACTICE // REQUIRED TO COMPLETE'}</p>
+          <h2 id="practice-heading" className="h4">
+            Quiz and exercises
+          </h2>
+          {!isDone && (
             <p className="text-secondary">
-              Pass the quiz to complete this lesson. You can try again as often as you like.
+              Pass the quiz{exercises.length > 0 ? ' and every coding exercise' : ''} to complete this lesson. You can try again as often as you like.
             </p>
-            <Link className="btn btn-primary btn-lg w-100" to={`/quizzes/${quizId}`}>
-              Take the quiz
-            </Link>
-            {exerciseCount > 0 && (
-              <p className="small text-secondary mt-3 mb-0">This lesson also has coding exercises to finish.</p>
+          )}
+
+          <ul className="history">
+            {hasQuiz && quizId && (
+              <li>
+                <span className="grow">Quiz</span>
+                <Link className="btn btn-primary btn-sm" to={`/quizzes/${quizId}`}>
+                  {isDone ? 'Retake' : 'Take the quiz'}
+                </Link>
+              </li>
             )}
-          </div>
-        </div>
-      ) : exerciseCount > 0 ? (
-        <div className="alert alert-info mb-0">
-          Next up: the coding exercises for this lesson. Finish them to complete the lesson.
-        </div>
-      ) : (
+            {exercises.map((exercise) => (
+              <li key={exercise.id}>
+                <span className="grow">{exercise.title}</span>
+                <span className="tag">{exercise.difficulty}</span>
+                <span className="tech-label">+{exercise.xp_reward} XP</span>
+                <span className={`tag ${exercise.passed ? 'tag--lime' : ''}`}>{exercise.passed ? 'PASSED' : 'TO DO'}</span>
+                <Link className="btn btn-outline-primary btn-sm" to={`/exercises/${exercise.id}`}>
+                  {exercise.passed ? 'Open' : 'Start'}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!isDone && !hasPractice && (
         <button className="btn btn-primary btn-lg w-100" onClick={handleComplete} disabled={completing}>
           {completing ? 'Saving…' : 'Complete lesson'}
         </button>

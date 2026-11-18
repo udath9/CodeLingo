@@ -1310,3 +1310,157 @@ a.path-node:focus-visible {
     transition: none;
   }
 }
+/* ---------- 11. Coding exercises ---------- */
+.ex-layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.ex-right {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 992px) {
+  .ex-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
+  .ex-task {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+/* On small screens the three sections become tabs. */
+@media (max-width: 991.98px) {
+  .ex-pane {
+    display: none;
+  }
+
+  .ex-pane.is-active {
+    display: block;
+  }
+}
+
+.code-editor {
+  background: var(--black);
+  border: 2px solid var(--black);
+  box-shadow: 6px 6px 0 var(--lime);
+}
+
+.code-editor .cm-editor {
+  font-size: 15px; /* never smaller than 14px on phones */
+}
+
+.code-editor .cm-scroller {
+  font-family: var(--font-mono);
+}
+
+.ex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.result-list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-row {
+  position: relative;
+  margin-bottom: 0.6rem;
+  background: var(--white);
+  border: 2px solid var(--black);
+  color: var(--black);
+}
+
+.result-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  background: var(--danger);
+  border-right: 2px solid var(--black);
+}
+
+.result-row.is-pass::before {
+  background: var(--lime);
+}
+
+.result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.6rem 0.8rem 0.6rem 1.7rem;
+}
+
+summary.result-head {
+  cursor: pointer;
+}
+
+.result-body {
+  padding: 0.5rem 0.8rem 0.9rem 1.7rem;
+  border-top: 1px dashed var(--black);
+}
+
+.result-pre {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--black);
+  color: var(--offwhite);
+  font-size: 0.85rem;
+  overflow-x: auto;
+}
+
+.result-pre--error {
+  border-left: 8px solid var(--danger);
+}
+
+.diff-wrap {
+  overflow-x: auto;
+}
+
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.diff-table th {
+  padding: 0.3rem 0.5rem;
+  background: var(--charcoal);
+  color: var(--white);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.diff-table td {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--grey);
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-table td:first-child {
+  width: 2.2rem;
+  color: var(--dgrey);
+}
+
+.diff-table tr.is-bad td {
+  background: rgba(255, 74, 43, 0.22);
+}
