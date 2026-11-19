@@ -108,15 +108,26 @@ final class ExerciseRepository
         return $code === false ? null : (string) $code;
     }
 
-    /** How many AI hints this learner has used on the exercise (the hints feature fills this in later). */
+        /** How many AI hints this learner was given on the exercise. Each one costs XP; failed calls do not count. */
     public function hintsUsed(int $userId, int $exerciseId): int
     {
         $stmt = Database::connection()->prepare(
-            "SELECT COUNT(*) FROM ai_interactions WHERE user_id = :user_id AND exercise_id = :exercise_id AND kind = 'hint'"
+            "SELECT COUNT(*) FROM ai_interactions
+              WHERE user_id = :user_id AND exercise_id = :exercise_id AND kind = 'hint' AND status IN ('ok', 'cached')"
         );
         $stmt->execute(['user_id' => $userId, 'exercise_id' => $exerciseId]);
 
         return (int) $stmt->fetchColumn();
+    }
+
+    /** The code submitted in an attempt. Used to build hints from the learner's own saved code. */
+    public function attemptCode(int $attemptId): ?string
+    {
+        $stmt = Database::connection()->prepare('SELECT submitted_code FROM exercise_attempts WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $attemptId]);
+        $code = $stmt->fetchColumn();
+
+        return $code === false ? null : (string) $code;
     }
 
     /**

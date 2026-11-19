@@ -1464,3 +1464,42 @@ summary.result-head {
 .diff-table tr.is-bad td {
   background: rgba(255, 74, 43, 0.22);
 }
+/* ---------- 12. AI hints ---------- */
+.hint-list {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hint-card {
+  margin-bottom: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--charcoal);
+  color: var(--white);
+  border: 2px solid var(--black);
+  box-shadow: var(--hard-sm);
+}
+
+.hint-card .tech-label {
+  color: var(--muted);
+}
+
+.hint-card .markdown-body {
+  font-size: 1rem;
+}
+
+.hint-card .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.hint-card .markdown-body code {
+  background: var(--black);
+}
+
+.hint-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}

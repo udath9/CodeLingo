@@ -29,13 +29,14 @@ final class Session
         session_start();
     }
 
-    /** The logged-in user's id, or null. Also enforces the idle timeout. */
+        /** The logged-in user's id, or null. Also enforces the idle timeout. */
     public static function userId(): ?int
     {
         self::start();
 
         $id = $_SESSION['user_id'] ?? null;
         if ($id === null) {
+            session_write_close(); // let this browser's other requests run while we work
             return null;
         }
 
@@ -45,6 +46,10 @@ final class Session
         }
 
         $_SESSION['last_seen'] = time();
+
+        // Release the session lock now. Without this, a slow code check or AI call would freeze every other
+        // request from the same browser until it finished. (login() and destroy() reopen the session themselves.)
+        session_write_close();
 
         return (int) $id;
     }

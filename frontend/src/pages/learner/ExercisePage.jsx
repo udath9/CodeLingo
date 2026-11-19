@@ -5,6 +5,7 @@ import CodeEditor from '../../components/CodeEditor.jsx'
 import MarkdownContent from '../../components/MarkdownContent.jsx'
 import PageSpinner from '../../components/PageSpinner.jsx'
 import ResultsPanel from '../../components/ResultsPanel.jsx'
+import HintPanel from '../../components/HintPanel.jsx'
 import RewardModal from '../../components/RewardModal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useProgress } from '../../context/ProgressContext.jsx'
@@ -49,6 +50,7 @@ export default function ExercisePage() {
   const [rewards, setRewards] = useState(null)
   const [passed, setPassed] = useState(false)
   const [lessonInfo, setLessonInfo] = useState(null)
+  const [failedAttemptId, setFailedAttemptId] = useState(null) // the last graded submission that failed
   const resultsRef = useRef(null)
   const coolTimer = useRef(null)
 
@@ -172,6 +174,7 @@ export default function ExercisePage() {
           compileError: data.compile_error,
           results: data.results,
         })
+        setFailedAttemptId(didPass ? null : data.attempt.id)
         if (didPass) {
           setPassed(true)
           setLessonInfo(data.lesson)
@@ -245,8 +248,15 @@ export default function ExercisePage() {
               <button type="button" className="btn btn-outline-secondary btn-sm" disabled={Boolean(busy)} onClick={handleReset}>
                 Reset
               </button>
-              <button type="button" className="btn btn-outline-secondary btn-sm" disabled title="AI hints arrive in the next update">
-                Hint (soon)
+                            <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm"
+                onClick={() => {
+                  setPane('results')
+                  setTimeout(() => document.getElementById('hint-heading')?.scrollIntoView({ block: 'center' }), 50)
+                }}
+              >
+                Hints
               </button>
             </div>
             <p className="tech-label mt-3 mb-0">
@@ -262,6 +272,10 @@ export default function ExercisePage() {
             )}
 
             <ResultsPanel view={view} busy={busy} />
+            
+            <div className="mt-3">
+              <HintPanel exerciseId={exercise.id} attemptId={failedAttemptId} xpReward={exercise.xp_reward} passed={passed} />
+            </div>
 
             {passed && view?.kind === 'submit' && view.passed && lessonInfo && (
               <div className="panel mt-3">
