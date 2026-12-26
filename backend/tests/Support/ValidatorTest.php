@@ -71,4 +71,33 @@ final class ValidatorTest extends TestCase
             $this->assertArrayHasKey('email', $e->fields);
         }
     }
+
+    public function testInListAndIntRange(): void
+    {
+        $v = new Validator(['role' => 'instructor', 'xp' => '25']);
+        $this->assertSame('instructor', $v->inList('role', ['learner', 'instructor', 'admin'], 'Role'));
+        $this->assertSame(25, $v->intRange('xp', 0, 500, 'XP'));
+        $this->assertFalse($v->fails());
+
+        $bad = new Validator(['role' => 'superuser', 'xp' => 999]);
+        $this->assertNull($bad->inList('role', ['learner', 'instructor', 'admin'], 'Role'));
+        $this->assertNull($bad->intRange('xp', 0, 500, 'XP'));
+        $this->assertArrayHasKey('role', $bad->errors());
+        $this->assertArrayHasKey('xp', $bad->errors());
+    }
+
+    public function testBoolAndTimezoneAndOptionalText(): void
+    {
+        $v = new Validator(['show' => false, 'tz' => 'Asia/Colombo', 'icon' => '  ']);
+        $this->assertFalse($v->bool('show', 'Show'));
+        $this->assertSame('Asia/Colombo', $v->timezone('tz'));
+        $this->assertNull($v->optionalText('icon', 50, 'Icon'));
+        $this->assertFalse($v->fails());
+
+        $bad = new Validator(['show' => 'yes', 'tz' => 'Mars/Olympus', 'icon' => str_repeat('x', 51)]);
+        $this->assertNull($bad->bool('show', 'Show'));
+        $this->assertNull($bad->timezone('tz'));
+        $this->assertNull($bad->optionalText('icon', 50, 'Icon'));
+        $this->assertCount(3, $bad->errors());
+    }
 }

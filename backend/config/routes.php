@@ -2,16 +2,17 @@
 
 declare(strict_types=1);
 
+use CodeLingo\Controllers\AdminController;
 use CodeLingo\Controllers\AuthController;
+use CodeLingo\Controllers\ExerciseController;
 use CodeLingo\Controllers\HealthController;
+use CodeLingo\Controllers\HintController;
 use CodeLingo\Controllers\LessonController;
 use CodeLingo\Controllers\PathController;
-use CodeLingo\Controllers\PingController;
+use CodeLingo\Controllers\ProfileController;
 use CodeLingo\Controllers\ProgressController;
 use CodeLingo\Controllers\QuizController;
 use FastRoute\RouteCollector;
-use CodeLingo\Controllers\ExerciseController;
-use CodeLingo\Controllers\HintController;
 
 /**
  * All API routes. Paths are written WITHOUT the /api prefix.
@@ -26,6 +27,11 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/auth/login', [AuthController::class, 'login']);
     $r->addRoute('POST', '/auth/logout', [AuthController::class, 'logout']);
     $r->addRoute('GET', '/auth/me', [AuthController::class, 'me', ['auth']]);
+
+    // Profile (any logged-in user, own account only)
+    $r->addRoute('PUT', '/profile', [ProfileController::class, 'update', ['auth']]);
+    $r->addRoute('PUT', '/profile/password', [ProfileController::class, 'updatePassword', ['auth']]);
+    $r->addRoute('DELETE', '/profile', [ProfileController::class, 'delete', ['auth']]);
 
     // Learning (any logged-in user)
     $r->addRoute('GET', '/paths', [PathController::class, 'index', ['auth']]);
@@ -42,7 +48,7 @@ return static function (RouteCollector $r): void {
     $r->addRoute('GET', '/progress', [ProgressController::class, 'index', ['auth']]);
     $r->addRoute('GET', '/achievements', [ProgressController::class, 'achievements', ['auth']]);
     $r->addRoute('GET', '/leaderboard', [ProgressController::class, 'leaderboard', ['auth']]);
-    
+
     // Coding exercises
     $r->addRoute('GET', '/exercises/{id:\d+}', [ExerciseController::class, 'show', ['auth']]);
     $r->addRoute('POST', '/exercises/{id:\d+}/run', [ExerciseController::class, 'run', ['auth']]);
@@ -53,7 +59,13 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/attempts/{id:\d+}/hint', [HintController::class, 'create', ['auth']]);
     $r->addRoute('GET', '/exercises/{id:\d+}/hints', [HintController::class, 'index', ['auth']]);
 
-    // TEMPORARY: role checks (removed in Phase 7)
-    $r->addRoute('GET', '/instructor/ping', [PingController::class, 'instructor', ['auth', 'role:instructor,admin']]);
-    $r->addRoute('GET', '/admin/ping', [PingController::class, 'admin', ['auth', 'role:admin']]);
+    // Admin (admins only)
+    $r->addRoute('GET', '/admin/stats', [AdminController::class, 'stats', ['auth', 'role:admin']]);
+    $r->addRoute('GET', '/admin/users', [AdminController::class, 'listUsers', ['auth', 'role:admin']]);
+    $r->addRoute('PUT', '/admin/users/{id:\d+}', [AdminController::class, 'updateUser', ['auth', 'role:admin']]);
+    $r->addRoute('DELETE', '/admin/users/{id:\d+}', [AdminController::class, 'deleteUser', ['auth', 'role:admin']]);
+    $r->addRoute('GET', '/admin/achievements', [AdminController::class, 'listAchievements', ['auth', 'role:admin']]);
+    $r->addRoute('POST', '/admin/achievements', [AdminController::class, 'createAchievement', ['auth', 'role:admin']]);
+    $r->addRoute('PUT', '/admin/achievements/{id:\d+}', [AdminController::class, 'updateAchievement', ['auth', 'role:admin']]);
+    $r->addRoute('DELETE', '/admin/achievements/{id:\d+}', [AdminController::class, 'deleteAchievement', ['auth', 'role:admin']]);
 };

@@ -118,12 +118,13 @@ final class AuthService
     public static function publicUser(array $user): array
     {
         return [
-            'id'           => (int) $user['id'],
-            'name'         => $user['name'],
-            'display_name' => $user['display_name'],
-            'email'        => $user['email'],
-            'role'         => $user['role'],
-            'timezone'     => $user['timezone'],
+            'id'                  => (int) $user['id'],
+            'name'                => $user['name'],
+            'display_name'        => $user['display_name'],
+            'email'               => $user['email'],
+            'role'                => $user['role'],
+            'timezone'            => $user['timezone'],
+            'show_on_leaderboard' => (int) ($user['show_on_leaderboard'] ?? 1) === 1,
         ];
     }
 }
