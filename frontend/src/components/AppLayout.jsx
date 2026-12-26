@@ -5,16 +5,26 @@ import { homePathFor } from '../routes/homePath.js'
 import Logo from './Logo.jsx'
 
 // `short` is the label used in the cramped mobile bottom bar.
+// `end: true` stops `/admin` from staying highlighted when visiting `/admin/users`, etc.
 function navItemsFor(role) {
+  if (role === 'admin') {
+    return [
+      { to: '/admin', label: 'Home', short: 'Home', end: true },
+      { to: '/admin/achievements', label: 'Achievements', short: 'Badges' },
+      { to: '/admin/instructor-history', label: 'Instructor', short: 'History' },
+      { to: '/admin/users', label: 'User Management', short: 'Users' },
+    ]
+  }
+
   const items = [
     { to: '/learn', label: 'Home', short: 'Home' },
     { to: '/progress', label: 'Progress', short: 'Stats' },
     { to: '/achievements', label: 'Badges', short: 'Badges' },
     { to: '/leaderboard', label: 'Ranks', short: 'Ranks' },
   ]
-  if (role === 'instructor' || role === 'admin')
+  if (role === 'instructor') {
     items.push({ to: '/instructor', label: 'Instructor', short: 'Teach' })
-  if (role === 'admin') items.push({ to: '/admin', label: 'Admin', short: 'Admin' })
+  }
   return items
 }
 
@@ -95,7 +105,7 @@ export default function AppLayout() {
 
         <nav aria-label="Main" className="side-nav">
           {items.map((item, index) => (
-            <NavLink key={item.to} to={item.to} className={linkClass}>
+            <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
               <span className="side-index">{String(index + 1).padStart(2, '0')}</span>
               <span>{item.label}</span>
             </NavLink>
@@ -107,8 +117,10 @@ export default function AppLayout() {
           <p className="side-name">{user.display_name}</p>
           <div className="d-flex flex-wrap gap-2 mb-3">
             <span className="tag tag--lime">{user.role}</span>
-            {progress && <span className="tag">LVL {progress.xp.level}</span>}
-            {progress && <span className="tag">STREAK {progress.streak.current}</span>}
+            {user.role !== 'admin' && progress && <span className="tag">LVL {progress.xp.level}</span>}
+            {user.role !== 'admin' && progress && (
+              <span className="tag">STREAK {progress.streak.current}</span>
+            )}
           </div>
           <div className="d-flex gap-2">
             <Link className="btn btn-primary btn-sm flex-fill" to="/profile">
@@ -128,7 +140,9 @@ export default function AppLayout() {
       <header className="topbar on-dark">
         <Brand to={homePathFor(user.role)} />
         <div className="d-flex align-items-center gap-2">
-          {progress && <span className="tag tag--lime">LVL {progress.xp.level}</span>}
+          {user.role !== 'admin' && progress && (
+            <span className="tag tag--lime">LVL {progress.xp.level}</span>
+          )}
           <Link className="btn btn-primary btn-sm" to="/profile">
             Profile
           </Link>
@@ -146,7 +160,7 @@ export default function AppLayout() {
 
       <nav className="bottomnav on-dark" aria-label="Main (mobile)">
         {items.map((item, index) => (
-          <NavLink key={item.to} to={item.to} className={linkClass}>
+          <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
             <span className="side-index">{String(index + 1).padStart(2, '0')}</span>
             <span>{item.short}</span>
           </NavLink>

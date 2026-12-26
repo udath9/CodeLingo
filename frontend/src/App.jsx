@@ -1,6 +1,9 @@
 import { Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout.jsx'
+import AdminAchievementsPage from './pages/admin/AdminAchievementsPage.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
+import AdminInstructorHistoryPage from './pages/admin/AdminInstructorHistoryPage.jsx'
+import AdminUsersPage from './pages/admin/AdminUsersPage.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
 import AchievementsPage from './pages/learner/AchievementsPage.jsx'
 import ExercisePage from './pages/learner/ExercisePage.jsx'
@@ -52,6 +55,9 @@ export default function App() {
         {/* Admins only */}
         <Route element={<ProtectedRoute roles={['admin']} />}>
           <Route path="/admin" element={<AdminHome />} />
+          <Route path="/admin/achievements" element={<AdminAchievementsPage />} />
+          <Route path="/admin/instructor-history" element={<AdminInstructorHistoryPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

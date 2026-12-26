@@ -17,7 +17,7 @@ const EMPTY_FORM = {
   xp_bonus: '20',
 }
 
-export default function AdminAchievementsTab() {
+export default function AdminAchievementsPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [state, setState] = useState({ status: 'loading', data: null, error: '' })
 
@@ -143,22 +143,42 @@ export default function AdminAchievementsTab() {
     }
   }
 
-  if (state.status === 'loading') return <PageSpinner />
+  const header = (
+    <div className="page-head">
+      <div>
+        <p className="tech-label mb-1">02 // ADMIN CONSOLE — BADGES</p>
+        <h1>Achievements</h1>
+      </div>
+      <span className="tag tag--lime">EDITOR</span>
+    </div>
+  )
+
+  if (state.status === 'loading') {
+    return (
+      <>
+        {header}
+        <PageSpinner />
+      </>
+    )
+  }
 
   if (state.status === 'error') {
     return (
-      <div className="panel">
-        <div className="alert alert-danger" role="alert">
-          Could not load achievements: {state.error}
+      <>
+        {header}
+        <div className="panel">
+          <div className="alert alert-danger" role="alert">
+            Could not load achievements: {state.error}
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            Try again
+          </button>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setReloadKey((k) => k + 1)}
-        >
-          Try again
-        </button>
-      </div>
+      </>
     )
   }
 
@@ -167,6 +187,8 @@ export default function AdminAchievementsTab() {
 
   return (
     <>
+      {header}
+
       <section className="panel mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>

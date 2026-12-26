@@ -133,7 +133,7 @@ function UserRow({ row, isSelf, onUpdated, onDeleted }) {
   )
 }
 
-export default function AdminUsersTab() {
+export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
 
   // Input values while typing
@@ -208,6 +208,14 @@ export default function AdminUsersTab() {
 
   return (
     <>
+      <div className="page-head">
+        <div>
+          <p className="tech-label mb-1">04 // ADMIN CONSOLE — ACCOUNTS</p>
+          <h1>User management</h1>
+        </div>
+        <span className="tag tag--lime">DIRECTORY</span>
+      </div>
+
       <form className="panel mb-4 admin-filters" onSubmit={handleSearchSubmit}>
         <div className="admin-filter-search">
           <label htmlFor="admin-user-search" className="form-label">
