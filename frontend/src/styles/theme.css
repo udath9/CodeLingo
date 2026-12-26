@@ -4,6 +4,7 @@
 
    1 Tokens | 2 Base | 3 Bootstrap overrides | 4 App shell | 5 Components
    6 Path map | 7 Lesson content | 8 Reward dialog | 9 Landing | 10 Motion
+   11 Coding exercises | 12 AI hints | 13 Admin & profile
    ========================================================================== */
 
 /* ---------- 1. Tokens ---------- */
@@ -238,6 +239,36 @@ kbd {
   --bs-btn-disabled-border-color: var(--black);
 }
 
+.btn-danger {
+  --bs-btn-color: var(--white);
+  --bs-btn-bg: var(--danger);
+  --bs-btn-border-color: var(--black);
+  --bs-btn-hover-color: var(--white);
+  --bs-btn-hover-bg: var(--danger-ink);
+  --bs-btn-hover-border-color: var(--black);
+  --bs-btn-active-color: var(--white);
+  --bs-btn-active-bg: var(--danger-ink);
+  --bs-btn-active-border-color: var(--black);
+  --bs-btn-disabled-color: var(--dgrey);
+  --bs-btn-disabled-bg: var(--grey);
+  --bs-btn-disabled-border-color: var(--black);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--danger-ink);
+  --bs-btn-bg: var(--white);
+  --bs-btn-border-color: var(--black);
+  --bs-btn-hover-color: var(--white);
+  --bs-btn-hover-bg: var(--danger);
+  --bs-btn-hover-border-color: var(--black);
+  --bs-btn-active-color: var(--white);
+  --bs-btn-active-bg: var(--danger-ink);
+  --bs-btn-active-border-color: var(--black);
+  --bs-btn-disabled-color: var(--dgrey);
+  --bs-btn-disabled-bg: var(--grey);
+  --bs-btn-disabled-border-color: var(--black);
+}
+
 .btn.btn-link {
   --bs-btn-color: var(--black);
   --bs-btn-hover-color: var(--black);
@@ -299,17 +330,24 @@ kbd {
   color: var(--black);
 }
 
+.form-select-sm {
+  padding: 0.35rem 2rem 0.35rem 0.6rem;
+  font-size: 0.82rem;
+}
+
 .form-control:focus,
 .form-select:focus {
   border-color: var(--black);
   box-shadow: 4px 4px 0 var(--lime);
 }
 
-.form-control:disabled {
+.form-control:disabled,
+.form-select:disabled {
   background: var(--grey);
 }
 
-.form-control.is-invalid {
+.form-control.is-invalid,
+.form-select.is-invalid {
   border-color: var(--danger);
   background-image: none;
   padding-right: 0.85rem;
@@ -339,6 +377,12 @@ kbd {
 
 .alert-danger {
   border-left: 14px solid var(--danger);
+}
+
+.alert-ok {
+  border-left: 14px solid var(--lime);
+  background: var(--white);
+  font-weight: 600;
 }
 
 .alert-info {
@@ -618,6 +662,11 @@ kbd {
   color: var(--lime);
 }
 
+.tag--danger {
+  background: var(--danger);
+  color: var(--white);
+}
+
 .page-head {
   display: flex;
   flex-wrap: wrap;
@@ -650,6 +699,10 @@ kbd {
 
 .panel--lime {
   background: var(--lime);
+}
+
+.panel--danger {
+  border-left: 14px solid var(--danger);
 }
 
 .big-number {
@@ -1310,6 +1363,7 @@ a.path-node:focus-visible {
     transition: none;
   }
 }
+
 /* ---------- 11. Coding exercises ---------- */
 .ex-layout {
   display: grid;
@@ -1464,6 +1518,7 @@ summary.result-head {
 .diff-table tr.is-bad td {
   background: rgba(255, 74, 43, 0.22);
 }
+
 /* ---------- 12. AI hints ---------- */
 .hint-list {
   margin: 1rem 0;
@@ -1502,4 +1557,63 @@ summary.result-head {
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
+}
+
+/* ---------- 13. Admin & profile ---------- */
+.profile-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--offwhite);
+  border: var(--line);
+  cursor: pointer;
+}
+
+.check-row input[type='checkbox'] {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  accent-color: var(--black);
+  flex-shrink: 0;
+}
+
+.stat-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.admin-filters {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .admin-filters {
+    grid-template-columns: 2fr 1fr 1fr auto;
+    align-items: end;
+  }
+}
+
+.admin-table th {
+  background: var(--charcoal);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }

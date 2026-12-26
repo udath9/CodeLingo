@@ -12,7 +12,8 @@ function navItemsFor(role) {
     { to: '/achievements', label: 'Badges', short: 'Badges' },
     { to: '/leaderboard', label: 'Ranks', short: 'Ranks' },
   ]
-  if (role === 'instructor' || role === 'admin') items.push({ to: '/instructor', label: 'Instructor', short: 'Teach' })
+  if (role === 'instructor' || role === 'admin')
+    items.push({ to: '/instructor', label: 'Instructor', short: 'Teach' })
   if (role === 'admin') items.push({ to: '/admin', label: 'Admin', short: 'Admin' })
   return items
 }
@@ -109,9 +110,18 @@ export default function AppLayout() {
             {progress && <span className="tag">LVL {progress.xp.level}</span>}
             {progress && <span className="tag">STREAK {progress.streak.current}</span>}
           </div>
-          <button type="button" className="btn btn-outline-primary btn-sm w-100" onClick={handleLogout}>
-            Log out
-          </button>
+          <div className="d-flex gap-2">
+            <Link className="btn btn-primary btn-sm flex-fill" to="/profile">
+              Profile
+            </Link>
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm flex-fill"
+              onClick={handleLogout}
+            >
+              Log out
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -119,6 +129,9 @@ export default function AppLayout() {
         <Brand to={homePathFor(user.role)} />
         <div className="d-flex align-items-center gap-2">
           {progress && <span className="tag tag--lime">LVL {progress.xp.level}</span>}
+          <Link className="btn btn-primary btn-sm" to="/profile">
+            Profile
+          </Link>
           <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleLogout}>
             Exit
           </button>

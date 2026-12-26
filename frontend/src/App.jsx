@@ -3,9 +3,11 @@ import AppLayout from './components/AppLayout.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
 import AchievementsPage from './pages/learner/AchievementsPage.jsx'
+import ExercisePage from './pages/learner/ExercisePage.jsx'
 import LeaderboardPage from './pages/learner/LeaderboardPage.jsx'
 import LearnerHome from './pages/learner/LearnerHome.jsx'
 import LessonPage from './pages/learner/LessonPage.jsx'
+import ProfilePage from './pages/learner/ProfilePage.jsx'
 import ProgressPage from './pages/learner/ProgressPage.jsx'
 import QuizPage from './pages/learner/QuizPage.jsx'
 import LandingPage from './pages/public/LandingPage.jsx'
@@ -15,7 +17,6 @@ import RegisterPage from './pages/public/RegisterPage.jsx'
 import StatusPage from './pages/public/StatusPage.jsx'
 import GuestRoute from './routes/GuestRoute.jsx'
 import ProtectedRoute from './routes/ProtectedRoute.jsx'
-import ExercisePage from './pages/learner/ExercisePage.jsx'
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/achievements" element={<AchievementsPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/lessons/:id" element={<LessonPage />} />
           <Route path="/quizzes/:id" element={<QuizPage />} />
           <Route path="/exercises/:id" element={<ExercisePage />} />

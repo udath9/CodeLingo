@@ -51,6 +51,14 @@ export function AuthProvider({ children }) {
           setUser(null)
         }
       },
+      // Used after saving profile changes so the sidebar updates immediately.
+      updateUser(nextUser) {
+        setUser(nextUser)
+      },
+      // Used after deleting your own account (the server already ended the session).
+      clearUser() {
+        setUser(null)
+      },
     }),
     [user, loading]
   )
