@@ -5,6 +5,9 @@ import AdminHome from './pages/admin/AdminHome.jsx'
 import AdminInstructorHistoryPage from './pages/admin/AdminInstructorHistoryPage.jsx'
 import AdminUsersPage from './pages/admin/AdminUsersPage.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
+import InstructorLessonEditorPage from './pages/instructor/InstructorLessonEditorPage.jsx'
+import InstructorLessonsPage from './pages/instructor/InstructorLessonsPage.jsx'
+import InstructorPathsPage from './pages/instructor/InstructorPathsPage.jsx'
 import AchievementsPage from './pages/learner/AchievementsPage.jsx'
 import ExercisePage from './pages/learner/ExercisePage.jsx'
 import LeaderboardPage from './pages/learner/LeaderboardPage.jsx'
@@ -50,6 +53,16 @@ export default function App() {
         {/* Instructors and admins */}
         <Route element={<ProtectedRoute roles={['instructor', 'admin']} />}>
           <Route path="/instructor" element={<InstructorHome />} />
+          <Route path="/instructor/paths" element={<InstructorPathsPage />} />
+          <Route path="/instructor/paths/:pathId/lessons" element={<InstructorLessonsPage />} />
+          <Route
+            path="/instructor/paths/:pathId/lessons/new"
+            element={<InstructorLessonEditorPage />}
+          />
+          <Route
+            path="/instructor/lessons/:lessonId/edit"
+            element={<InstructorLessonEditorPage />}
+          />
         </Route>
 
         {/* Admins only */}

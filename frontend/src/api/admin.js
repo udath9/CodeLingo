@@ -28,3 +28,20 @@ export const updateAdminAchievement = (id, data) =>
 
 export const deleteAdminAchievement = (id) =>
   apiFetch(`/admin/achievements/${id}`, { method: 'DELETE' })
+
+export function listInstructorHistory({
+  search = '',
+  entity_type = '',
+  action = '',
+  page = 1,
+  limit = 20,
+} = {}) {
+  const params = new URLSearchParams()
+  if (search.trim()) params.set('search', search.trim())
+  if (entity_type) params.set('entity_type', entity_type)
+  if (action) params.set('action', action)
+  params.set('page', String(page))
+  params.set('limit', String(limit))
+
+  return apiFetch(`/admin/instructor-history?${params.toString()}`)
+}

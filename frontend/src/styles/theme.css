@@ -1617,3 +1617,40 @@ summary.result-head {
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* ---------- 14. Instructor studio ---------- */
+.md-editor-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 992px) {
+  .md-editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .md-pane {
+    display: none;
+  }
+
+  .md-pane.is-active {
+    display: block;
+  }
+}
+
+.md-textarea {
+  min-height: 440px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.md-preview-box {
+  min-height: 440px;
+  max-height: 700px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}

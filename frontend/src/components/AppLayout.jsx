@@ -5,7 +5,7 @@ import { homePathFor } from '../routes/homePath.js'
 import Logo from './Logo.jsx'
 
 // `short` is the label used in the cramped mobile bottom bar.
-// `end: true` stops `/admin` from staying highlighted when visiting `/admin/users`, etc.
+// `end: true` stops `/admin` or `/instructor` from staying active on sub-pages.
 function navItemsFor(role) {
   if (role === 'admin') {
     return [
@@ -16,16 +16,20 @@ function navItemsFor(role) {
     ]
   }
 
-  const items = [
+  if (role === 'instructor') {
+    return [
+      { to: '/instructor', label: 'Home', short: 'Home', end: true },
+      { to: '/instructor/paths', label: 'Paths & Lessons', short: 'Content' },
+      { to: '/learn', label: 'Learner View', short: 'Preview' },
+    ]
+  }
+
+  return [
     { to: '/learn', label: 'Home', short: 'Home' },
     { to: '/progress', label: 'Progress', short: 'Stats' },
     { to: '/achievements', label: 'Badges', short: 'Badges' },
     { to: '/leaderboard', label: 'Ranks', short: 'Ranks' },
   ]
-  if (role === 'instructor') {
-    items.push({ to: '/instructor', label: 'Instructor', short: 'Teach' })
-  }
-  return items
 }
 
 function Brand({ to }) {
@@ -94,6 +98,7 @@ export default function AppLayout() {
   }
 
   const items = navItemsFor(user.role)
+  const isLearner = user.role === 'learner'
 
   return (
     <div className="app">
@@ -117,10 +122,8 @@ export default function AppLayout() {
           <p className="side-name">{user.display_name}</p>
           <div className="d-flex flex-wrap gap-2 mb-3">
             <span className="tag tag--lime">{user.role}</span>
-            {user.role !== 'admin' && progress && <span className="tag">LVL {progress.xp.level}</span>}
-            {user.role !== 'admin' && progress && (
-              <span className="tag">STREAK {progress.streak.current}</span>
-            )}
+            {isLearner && progress && <span className="tag">LVL {progress.xp.level}</span>}
+            {isLearner && progress && <span className="tag">STREAK {progress.streak.current}</span>}
           </div>
           <div className="d-flex gap-2">
             <Link className="btn btn-primary btn-sm flex-fill" to="/profile">
@@ -140,9 +143,7 @@ export default function AppLayout() {
       <header className="topbar on-dark">
         <Brand to={homePathFor(user.role)} />
         <div className="d-flex align-items-center gap-2">
-          {user.role !== 'admin' && progress && (
-            <span className="tag tag--lime">LVL {progress.xp.level}</span>
-          )}
+          {isLearner && progress && <span className="tag tag--lime">LVL {progress.xp.level}</span>}
           <Link className="btn btn-primary btn-sm" to="/profile">
             Profile
           </Link>
