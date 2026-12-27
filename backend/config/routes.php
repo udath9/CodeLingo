@@ -7,6 +7,7 @@ use CodeLingo\Controllers\AuthController;
 use CodeLingo\Controllers\ExerciseController;
 use CodeLingo\Controllers\HealthController;
 use CodeLingo\Controllers\HintController;
+use CodeLingo\Controllers\InstructorContentController;
 use CodeLingo\Controllers\LessonController;
 use CodeLingo\Controllers\PathController;
 use CodeLingo\Controllers\ProfileController;
@@ -59,6 +60,18 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/attempts/{id:\d+}/hint', [HintController::class, 'create', ['auth']]);
     $r->addRoute('GET', '/exercises/{id:\d+}/hints', [HintController::class, 'index', ['auth']]);
 
+    // Instructor content management (instructors and admins)
+    $r->addRoute('GET', '/instructor/overview', [InstructorContentController::class, 'overview', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('GET', '/instructor/paths', [InstructorContentController::class, 'listPaths', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/paths', [InstructorContentController::class, 'createPath', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('PUT', '/instructor/paths/{id:\d+}', [InstructorContentController::class, 'updatePath', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/paths/{id:\d+}', [InstructorContentController::class, 'deletePath', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('GET', '/instructor/paths/{id:\d+}/lessons', [InstructorContentController::class, 'listPathLessons', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('GET', '/instructor/lessons/{id:\d+}', [InstructorContentController::class, 'showLesson', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/lessons', [InstructorContentController::class, 'createLesson', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('PUT', '/instructor/lessons/{id:\d+}', [InstructorContentController::class, 'updateLesson', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/lessons/{id:\d+}', [InstructorContentController::class, 'deleteLesson', ['auth', 'role:instructor,admin']]);
+
     // Admin (admins only)
     $r->addRoute('GET', '/admin/stats', [AdminController::class, 'stats', ['auth', 'role:admin']]);
     $r->addRoute('GET', '/admin/users', [AdminController::class, 'listUsers', ['auth', 'role:admin']]);
@@ -68,4 +81,5 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/admin/achievements', [AdminController::class, 'createAchievement', ['auth', 'role:admin']]);
     $r->addRoute('PUT', '/admin/achievements/{id:\d+}', [AdminController::class, 'updateAchievement', ['auth', 'role:admin']]);
     $r->addRoute('DELETE', '/admin/achievements/{id:\d+}', [AdminController::class, 'deleteAchievement', ['auth', 'role:admin']]);
+    $r->addRoute('GET', '/admin/instructor-history', [AdminController::class, 'instructorHistory', ['auth', 'role:admin']]);
 };

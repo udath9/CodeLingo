@@ -65,4 +65,15 @@ final class AdminController
         (new AdminService())->deleteAchievement($id);
         Response::ok(['deleted' => true, 'id' => $id]);
     }
+
+    public function instructorHistory(Request $request, array $params = []): void
+    {
+        $search = is_string($_GET['search'] ?? null) ? $_GET['search'] : '';
+        $entityType = is_string($_GET['entity_type'] ?? null) ? $_GET['entity_type'] : '';
+        $action = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
+        $page = is_numeric($_GET['page'] ?? null) ? (int) $_GET['page'] : 1;
+        $limit = is_numeric($_GET['limit'] ?? null) ? (int) $_GET['limit'] : 20;
+
+        Response::ok((new AdminService())->listInstructorHistory($search, $entityType, $action, $page, $limit));
+    }
 }

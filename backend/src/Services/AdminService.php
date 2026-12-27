@@ -6,6 +6,7 @@ namespace CodeLingo\Services;
 
 use CodeLingo\Repositories\AchievementRepository;
 use CodeLingo\Repositories\AdminStatsRepository;
+use CodeLingo\Repositories\InstructorActivityRepository;
 use CodeLingo\Repositories\UserRepository;
 use CodeLingo\Support\ApiException;
 use CodeLingo\Support\Validator;
@@ -13,11 +14,13 @@ use DateTimeImmutable;
 use DateTimeZone;
 use PDOException;
 
-/** Business rules for the admin dashboard: users, achievements and platform stats. */
+/** Business rules for the admin dashboard: users, achievements, platform stats and instructor history. */
 final class AdminService
 {
     public const ROLES = ['learner', 'instructor', 'admin'];
     public const STATUSES = ['active', 'pending', 'suspended'];
+    public const ACTIVITY_ENTITIES = ['path', 'lesson', 'quiz', 'question', 'exercise', 'test_case'];
+    public const ACTIVITY_ACTIONS = ['created', 'updated', 'published', 'unpublished', 'deleted'];
 
     /** Criteria types supported by GamificationRules. */
     public const CRITERIA_TYPES = [
@@ -34,7 +37,8 @@ final class AdminService
     public function __construct(
         private UserRepository $users = new UserRepository(),
         private AchievementRepository $achievements = new AchievementRepository(),
-        private AdminStatsRepository $stats = new AdminStatsRepository()
+        private AdminStatsRepository $stats = new AdminStatsRepository(),
+        private InstructorActivityRepository $activity = new InstructorActivityRepository()
     ) {
     }
 
@@ -214,6 +218,47 @@ final class AdminService
             'learning'   => $this->stats->learningCounts(),
             'ai'         => $this->stats->aiCounts($monthStartUtc),
             'week_start' => $weekStart,
+        ];
+    }
+
+    /** Paginated audit trail of instructor content actions. */
+    public function listInstructorHistory(
+        string $search,
+        string $entityType,
+        string $action,
+        int $page,
+        int $limit
+    ): array {
+        $search = trim($search);
+        $entityFilter = in_array($entityType, self::ACTIVITY_ENTITIES, true) ? $entityType : null;
+        $actionFilter = in_array($action, self::ACTIVITY_ACTIONS, true) ? $action : null;
+        $page = max(1, $page);
+        $limit = max(1, min(100, $limit));
+
+        $result = $this->activity->searchForAdmin($search, $entityFilter, $actionFilter, $page, $limit);
+        $total = $result['total'];
+
+        $logs = array_map(static fn (array $row): array => [
+            'id'                 => (int) $row['id'],
+            'user_id'            => (int) $row['user_id'],
+            'actor_display_name' => $row['actor_display_name'],
+            'actor_role'         => $row['actor_role'],
+            'action'             => $row['action'],
+            'entity_type'        => $row['entity_type'],
+            'entity_id'          => $row['entity_id'] === null ? null : (int) $row['entity_id'],
+            'entity_title'       => $row['entity_title'],
+            'details'            => $row['details'],
+            'created_at'         => $row['created_at'],
+        ], $result['logs']);
+
+        return [
+            'logs' => $logs,
+            'pagination' => [
+                'page'        => $page,
+                'limit'       => $limit,
+                'total'       => $total,
+                'total_pages' => max(1, (int) ceil($total / $limit)),
+            ],
         ];
     }
 
