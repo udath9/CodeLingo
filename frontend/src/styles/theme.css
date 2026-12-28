@@ -1654,3 +1654,93 @@ summary.result-head {
   overflow-y: auto;
   padding-right: 0.25rem;
 }
+/* Quiz builder rows and preview cards */
+.qb-code-input {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.qb-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.qb-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.qb-row--answer {
+  grid-template-columns: 1fr auto;
+}
+
+.qb-correct-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--offwhite);
+  border: var(--line);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qb-correct-pick input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--black);
+}
+
+.qb-cards {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qb-card {
+  padding: 1rem;
+  background: var(--offwhite);
+  border: var(--line);
+  box-shadow: var(--hard-sm);
+}
+
+.qb-card .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.qb-preview-opts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qb-preview-opts li {
+  padding: 0.35rem 0.65rem;
+  background: var(--white);
+  border: 2px solid var(--black);
+}
+
+.qb-preview-opts li.is-right {
+  background: var(--lime);
+  font-weight: 700;
+}
+
+.qb-ans-chip {
+  padding: 0.2rem 0.55rem;
+  background: var(--charcoal);
+  color: var(--lime);
+  border: var(--line);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 575.98px) {
+  .qb-row {
+    grid-template-columns: 1fr;
+  }
+}

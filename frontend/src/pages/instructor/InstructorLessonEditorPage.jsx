@@ -166,9 +166,19 @@ export default function InstructorLessonEditorPage() {
           </p>
           <h1>{isNew ? 'Create lesson' : readOnly ? 'View lesson' : 'Edit lesson'}</h1>
         </div>
-        <span className={form.is_published ? 'tag tag--lime' : 'tag tag--dark'}>
-          {form.is_published ? 'Published' : 'Draft'}
-        </span>
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          {!isNew && (
+            <Link
+              className="btn btn-outline-primary btn-sm"
+              to={`/instructor/lessons/${lessonId}/quiz`}
+            >
+              Quiz builder →
+            </Link>
+          )}
+          <span className={form.is_published ? 'tag tag--lime' : 'tag tag--dark'}>
+            {form.is_published ? 'Published' : 'Draft'}
+          </span>
+        </div>
       </div>
 
       {readOnly && (

@@ -8,6 +8,7 @@ import InstructorHome from './pages/instructor/InstructorHome.jsx'
 import InstructorLessonEditorPage from './pages/instructor/InstructorLessonEditorPage.jsx'
 import InstructorLessonsPage from './pages/instructor/InstructorLessonsPage.jsx'
 import InstructorPathsPage from './pages/instructor/InstructorPathsPage.jsx'
+import InstructorQuizBuilderPage from './pages/instructor/InstructorQuizBuilderPage.jsx'
 import AchievementsPage from './pages/learner/AchievementsPage.jsx'
 import ExercisePage from './pages/learner/ExercisePage.jsx'
 import LeaderboardPage from './pages/learner/LeaderboardPage.jsx'
@@ -62,6 +63,10 @@ export default function App() {
           <Route
             path="/instructor/lessons/:lessonId/edit"
             element={<InstructorLessonEditorPage />}
+          />
+          <Route
+            path="/instructor/lessons/:lessonId/quiz"
+            element={<InstructorQuizBuilderPage />}
           />
         </Route>
 

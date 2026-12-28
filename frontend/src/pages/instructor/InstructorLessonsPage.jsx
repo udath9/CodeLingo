@@ -194,6 +194,12 @@ export default function InstructorLessonsPage() {
                         >
                           {lesson.can_edit ? 'Edit' : 'View'}
                         </Link>
+                        <Link
+                          className="btn btn-outline-primary btn-sm"
+                          to={`/instructor/lessons/${lesson.id}/quiz`}
+                        >
+                          Quiz ({lesson.question_count})
+                        </Link>
                         {lesson.can_edit && (
                           <>
                             <button

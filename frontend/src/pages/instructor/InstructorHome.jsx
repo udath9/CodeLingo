@@ -56,7 +56,7 @@ export default function InstructorHome() {
     return (
       <>
         {header}
-        <PageSpinner />
+        <PageSpinner/>
       </>
     )
   }
@@ -108,7 +108,9 @@ export default function InstructorHome() {
         <article className="panel">
           <p className="tech-label mb-2">QUIZZES</p>
           <p className="big-number">{summary.total_quizzes}</p>
-          <p className="small text-secondary mt-3 mb-0">Quiz builder coming in Part 2.</p>
+          <p className="small text-secondary mt-3 mb-0">
+            Open any lesson to create or edit its quiz.
+          </p>
         </article>
 
         <article className="panel">
@@ -137,7 +139,7 @@ export default function InstructorHome() {
 
         {recentActivity.length === 0 ? (
           <p className="text-secondary mb-0">
-            No actions logged yet. Create or update a path or lesson to see your history here.
+            No actions logged yet. Create or update a path, lesson or quiz to see your history here.
           </p>
         ) : (
           <ul className="history">
