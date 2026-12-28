@@ -68,6 +68,19 @@ final class AiInteractionRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /** Real AI calls of one kind (e.g. 'testgen') by this user since $sinceUtc. */
+    public function countKindCallsSince(int $userId, string $kind, string $sinceUtc): int
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT COUNT(*) FROM ai_interactions
+              WHERE user_id = :user_id AND kind = :kind
+                AND status IN ('ok', 'error', 'invalid') AND created_at >= :since"
+        );
+        $stmt->execute(['user_id' => $userId, 'kind' => $kind, 'since' => $sinceUtc]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
     /** Real AI calls by everyone since $sinceUtc (for the monthly cap). */
     public function countAllCallsSince(string $sinceUtc): int
     {

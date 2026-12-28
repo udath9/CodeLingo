@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace CodeLingo\Controllers;
 
+use CodeLingo\Services\InstructorAiTestService;
 use CodeLingo\Services\InstructorExerciseService;
 use CodeLingo\Support\Request;
 use CodeLingo\Support\Response;
 
-/** Thin controller for instructor coding exercise and test-case CRUD. Routes use ['auth', 'role:instructor,admin']. */
+/** Thin controller for instructor coding exercise, test-case CRUD and AI test generation. */
 final class InstructorExerciseController
 {
     public function listByLesson(Request $request, array $params = []): void
@@ -66,7 +67,6 @@ final class InstructorExerciseController
 
     public function publish(Request $request, array $params = []): void
     {
-        // Returns { published: true|false, message, validation, exercise, checklist }.
         $result = (new InstructorExerciseService())->publishExercise((int) $params['id'], (array) $request->user());
         Response::ok($result);
     }
@@ -74,6 +74,12 @@ final class InstructorExerciseController
     public function unpublish(Request $request, array $params = []): void
     {
         $result = (new InstructorExerciseService())->unpublishExercise((int) $params['id'], (array) $request->user());
+        Response::ok($result);
+    }
+
+    public function generateTests(Request $request, array $params = []): void
+    {
+        $result = (new InstructorAiTestService())->generateTests((int) $params['id'], (array) $request->user(), $request->body());
         Response::ok($result);
     }
 }
