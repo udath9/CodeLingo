@@ -8,6 +8,7 @@ use CodeLingo\Controllers\ExerciseController;
 use CodeLingo\Controllers\HealthController;
 use CodeLingo\Controllers\HintController;
 use CodeLingo\Controllers\InstructorContentController;
+use CodeLingo\Controllers\InstructorQuizController;
 use CodeLingo\Controllers\LessonController;
 use CodeLingo\Controllers\PathController;
 use CodeLingo\Controllers\ProfileController;
@@ -71,6 +72,15 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/instructor/lessons', [InstructorContentController::class, 'createLesson', ['auth', 'role:instructor,admin']]);
     $r->addRoute('PUT', '/instructor/lessons/{id:\d+}', [InstructorContentController::class, 'updateLesson', ['auth', 'role:instructor,admin']]);
     $r->addRoute('DELETE', '/instructor/lessons/{id:\d+}', [InstructorContentController::class, 'deleteLesson', ['auth', 'role:instructor,admin']]);
+
+    // Instructor quizzes & questions (instructors and admins)
+    $r->addRoute('GET', '/instructor/lessons/{id:\d+}/quiz', [InstructorQuizController::class, 'showByLesson', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/quizzes', [InstructorQuizController::class, 'createQuiz', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('PUT', '/instructor/quizzes/{id:\d+}', [InstructorQuizController::class, 'updateQuiz', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/quizzes/{id:\d+}', [InstructorQuizController::class, 'deleteQuiz', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/quizzes/{id:\d+}/questions', [InstructorQuizController::class, 'createQuestion', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('PUT', '/instructor/questions/{id:\d+}', [InstructorQuizController::class, 'updateQuestion', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/questions/{id:\d+}', [InstructorQuizController::class, 'deleteQuestion', ['auth', 'role:instructor,admin']]);
 
     // Admin (admins only)
     $r->addRoute('GET', '/admin/stats', [AdminController::class, 'stats', ['auth', 'role:admin']]);
