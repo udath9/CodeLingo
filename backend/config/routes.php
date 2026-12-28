@@ -8,6 +8,7 @@ use CodeLingo\Controllers\ExerciseController;
 use CodeLingo\Controllers\HealthController;
 use CodeLingo\Controllers\HintController;
 use CodeLingo\Controllers\InstructorContentController;
+use CodeLingo\Controllers\InstructorExerciseController;
 use CodeLingo\Controllers\InstructorQuizController;
 use CodeLingo\Controllers\LessonController;
 use CodeLingo\Controllers\PathController;
@@ -81,6 +82,19 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/instructor/quizzes/{id:\d+}/questions', [InstructorQuizController::class, 'createQuestion', ['auth', 'role:instructor,admin']]);
     $r->addRoute('PUT', '/instructor/questions/{id:\d+}', [InstructorQuizController::class, 'updateQuestion', ['auth', 'role:instructor,admin']]);
     $r->addRoute('DELETE', '/instructor/questions/{id:\d+}', [InstructorQuizController::class, 'deleteQuestion', ['auth', 'role:instructor,admin']]);
+
+    // Instructor coding exercises & test cases (instructors and admins)
+    $r->addRoute('GET', '/instructor/lessons/{id:\d+}/exercises', [InstructorExerciseController::class, 'listByLesson', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('GET', '/instructor/exercises/{id:\d+}', [InstructorExerciseController::class, 'show', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/exercises', [InstructorExerciseController::class, 'create', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('PUT', '/instructor/exercises/{id:\d+}', [InstructorExerciseController::class, 'update', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/exercises/{id:\d+}', [InstructorExerciseController::class, 'delete', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/exercises/{id:\d+}/tests', [InstructorExerciseController::class, 'createTest', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('PUT', '/instructor/tests/{id:\d+}', [InstructorExerciseController::class, 'updateTest', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/tests/{id:\d+}', [InstructorExerciseController::class, 'deleteTest', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/exercises/{id:\d+}/validate-reference', [InstructorExerciseController::class, 'validateReference', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/exercises/{id:\d+}/publish', [InstructorExerciseController::class, 'publish', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/exercises/{id:\d+}/unpublish', [InstructorExerciseController::class, 'unpublish', ['auth', 'role:instructor,admin']]);
 
     // Admin (admins only)
     $r->addRoute('GET', '/admin/stats', [AdminController::class, 'stats', ['auth', 'role:admin']]);
