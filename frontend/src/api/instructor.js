@@ -50,7 +50,7 @@ export const updateInstructorQuestion = (questionId, data) =>
 export const deleteInstructorQuestion = (questionId) =>
   apiFetch(`/instructor/questions/${questionId}`, { method: 'DELETE' })
 
-// Coding exercises & test cases
+// Coding exercises, test cases & AI test generation
 export const listInstructorLessonExercises = (lessonId) =>
   apiFetch(`/instructor/lessons/${lessonId}/exercises`)
 
@@ -86,3 +86,9 @@ export const publishInstructorExercise = (exerciseId) =>
 
 export const unpublishInstructorExercise = (exerciseId) =>
   apiFetch(`/instructor/exercises/${exerciseId}/unpublish`, { method: 'POST', body: {} })
+
+export const generateInstructorTests = (exerciseId, data) =>
+  apiFetch(`/instructor/exercises/${exerciseId}/generate-tests`, {
+    method: 'POST',
+    body: data,
+  })

@@ -4,6 +4,7 @@ import {
   createInstructorTest,
   deleteInstructorExercise,
   deleteInstructorTest,
+  generateInstructorTests,
   getInstructorExercise,
   publishInstructorExercise,
   unpublishInstructorExercise,
@@ -69,6 +70,14 @@ export default function InstructorExerciseBuilderPage() {
   const [validation, setValidation] = useState(null)
   const [pubBanner, setPubBanner] = useState({ type: '', text: '' })
 
+  // AI test generation
+  const [aiForm, setAiForm] = useState({ count: '6', io_notes: '' })
+  const [aiErrors, setAiErrors] = useState({})
+  const [aiBanner, setAiBanner] = useState({ type: '', text: '' })
+  const [aiReport, setAiReport] = useState(null)
+  const [aiReasonsById, setAiReasonsById] = useState({})
+  const [generatingAi, setGeneratingAi] = useState(false)
+
   // Test-case form
   const [editingTestId, setEditingTestId] = useState(null)
   const [testForm, setTestForm] = useState(emptyTestForm)
@@ -76,6 +85,7 @@ export default function InstructorExerciseBuilderPage() {
   const [testBanner, setTestBanner] = useState({ type: '', text: '' })
   const [savingTest, setSavingTest] = useState(false)
   const [busyTestId, setBusyTestId] = useState(null)
+  const [approvingAll, setApprovingAll] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -83,6 +93,9 @@ export default function InstructorExerciseBuilderPage() {
     setValidation(null)
     setPubBanner({ type: '', text: '' })
     setExBanner({ type: '', text: '' })
+    setAiBanner({ type: '', text: '' })
+    setAiReport(null)
+    setAiReasonsById({})
     setTestBanner({ type: '', text: '' })
     setEditingTestId(null)
     setTestForm(emptyTestForm())
@@ -222,6 +235,57 @@ export default function InstructorExerciseBuilderPage() {
     }
   }
 
+  // ---------- AI test-generation handler ----------
+
+  async function handleGenerateAiTests(event) {
+    event.preventDefault()
+    if (!state.data?.exercise.can_edit) return
+
+    setGeneratingAi(true)
+    setAiErrors({})
+    setAiBanner({ type: '', text: '' })
+    setAiReport(null)
+
+    try {
+      const res = await generateInstructorTests(exerciseId, {
+        count: aiForm.count,
+        io_notes: aiForm.io_notes,
+      })
+      setState((prev) => ({
+        ...prev,
+        data: { ...prev.data, tests: res.tests, checklist: res.checklist },
+      }))
+      setAiReport(res)
+
+      if (res.created_tests && res.created_tests.length > 0) {
+        setAiReasonsById((prev) => {
+          const next = { ...prev }
+          for (const item of res.created_tests) {
+            if (item.reason) next[item.id] = item.reason
+          }
+          return next
+        })
+      }
+
+      if (res.created_count > 0) {
+        setAiBanner({
+          type: 'ok',
+          text: `Generated ${res.created_count} draft test case(s) with Judge0-verified outputs (${res.model}). Review and approve them in the table below.`,
+        })
+      } else {
+        setAiBanner({
+          type: 'error',
+          text: 'No new draft tests were saved. Check discarded inputs or duplicate counts below.',
+        })
+      }
+    } catch (err) {
+      setAiErrors(err.fields || {})
+      if (!err.fields) setAiBanner({ type: 'error', text: err.message })
+    } finally {
+      setGeneratingAi(false)
+    }
+  }
+
   // ---------- Test-case handlers ----------
 
   function resetTestForm() {
@@ -314,6 +378,37 @@ export default function InstructorExerciseBuilderPage() {
     }
   }
 
+  async function handleApproveAllDrafts() {
+    const drafts = (state.data?.tests || []).filter((t) => t.status === 'draft')
+    if (drafts.length === 0) return
+
+    setApprovingAll(true)
+    setTestBanner({ type: '', text: '' })
+    let approved = 0
+
+    try {
+      for (const draft of drafts) {
+        const res = await updateInstructorTest(draft.id, { status: 'approved' })
+        setState((prev) => ({
+          ...prev,
+          data: { ...prev.data, tests: res.tests, checklist: res.checklist },
+        }))
+        approved++
+      }
+      setTestBanner({
+        type: 'ok',
+        text: `Approved ${approved} draft test case(s).`,
+      })
+    } catch (err) {
+      setTestBanner({
+        type: 'error',
+        text: `Approved ${approved} of ${drafts.length} drafts before an error: ${err.message}`,
+      })
+    } finally {
+      setApprovingAll(false)
+    }
+  }
+
   async function handleDeleteTest(test) {
     const ok = window.confirm(`Delete test case #${test.order_no}?`)
     if (!ok) return
@@ -367,7 +462,10 @@ export default function InstructorExerciseBuilderPage() {
   return (
     <>
       <div className="d-flex flex-wrap gap-3 mb-2">
-        <Link to={`/instructor/lessons/${exercise.lesson_id}/exercises`} className="btn btn-link px-0">
+        <Link
+          to={`/instructor/lessons/${exercise.lesson_id}/exercises`}
+          className="btn btn-link px-0"
+        >
           ← Back to lesson exercises
         </Link>
         <Link to={`/instructor/lessons/${exercise.lesson_id}/edit`} className="btn btn-link px-0">
@@ -419,7 +517,7 @@ export default function InstructorExerciseBuilderPage() {
               <button
                 type="button"
                 className="btn btn-outline-primary btn-sm"
-                disabled={validating || publishing || tests.length === 0}
+                disabled={validating || publishing || generatingAi || tests.length === 0}
                 onClick={() => handleValidate('all')}
               >
                 {validating ? 'Running…' : 'Validate all tests'}
@@ -427,7 +525,7 @@ export default function InstructorExerciseBuilderPage() {
               <button
                 type="button"
                 className="btn btn-outline-primary btn-sm"
-                disabled={validating || publishing || checklist.approved_count === 0}
+                disabled={validating || publishing || generatingAi || checklist.approved_count === 0}
                 onClick={() => handleValidate('approved')}
               >
                 Validate approved
@@ -436,7 +534,7 @@ export default function InstructorExerciseBuilderPage() {
                 <button
                   type="button"
                   className="btn btn-outline-danger btn-sm"
-                  disabled={publishing || validating}
+                  disabled={publishing || validating || generatingAi}
                   onClick={handleUnpublish}
                 >
                   {publishing ? 'Updating…' : 'Unpublish'}
@@ -445,7 +543,7 @@ export default function InstructorExerciseBuilderPage() {
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
-                  disabled={publishing || validating || !checklist.meets_minimum}
+                  disabled={publishing || validating || generatingAi || !checklist.meets_minimum}
                   onClick={handlePublish}
                 >
                   {publishing ? 'Checking & publishing…' : 'Validate & Publish'}
@@ -491,7 +589,7 @@ export default function InstructorExerciseBuilderPage() {
         {isDirty && !readOnly && (
           <div className="alert alert-info mt-3 mb-0">
             You have unsaved changes in the exercise form below. Save the exercise first so Judge0
-            runs your latest reference solution and limits.
+            and AI use your latest reference solution and instructions.
           </div>
         )}
 
@@ -550,7 +648,9 @@ export default function InstructorExerciseBuilderPage() {
                         <div className="col-md-4">
                           <div className="tech-label mb-1">EXPECTED</div>
                           <pre className="result-pre">
-                            <code>{res.expected_stdout === '' ? '(empty)' : res.expected_stdout}</code>
+                            <code>
+                              {res.expected_stdout === '' ? '(empty)' : res.expected_stdout}
+                            </code>
                           </pre>
                         </div>
                         <div className="col-md-4">
@@ -808,13 +908,127 @@ export default function InstructorExerciseBuilderPage() {
         </form>
       </section>
 
-      {/* Section 3: Add / edit test case */}
+      {/* Section 3: AI test-case generation */}
+      {!readOnly && (
+        <section className="panel mb-4">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <p className="tech-label mb-1">03 // AI ASSISTANT</p>
+              <h2 className="h5 mb-0">Generate test cases with AI</h2>
+            </div>
+            <span className="tag tag--lime">SANDBOX-VERIFIED OUTPUTS</span>
+          </div>
+
+          <p className="small text-secondary mb-3">
+            The AI proposes diverse <code>stdin</code> inputs only (typical, boundary, edge, and
+            tricky). Judge0 runs your saved reference solution to fill in exact expected outputs,
+            and every new test is saved as a <strong>draft</strong> until you approve it.
+          </p>
+
+          {!checklist.has_reference_solution && (
+            <div className="alert alert-info mb-3">
+              Save a working reference solution in Section 02 before generating AI tests.
+            </div>
+          )}
+
+          {aiBanner.text && (
+            <div
+              className={`alert ${aiBanner.type === 'error' ? 'alert-danger' : 'alert-ok'}`}
+              role="alert"
+            >
+              {aiBanner.text}
+            </div>
+          )}
+
+          <form onSubmit={handleGenerateAiTests}>
+            <div className="row g-3 align-items-start">
+              <div className="col-md-3">
+                <FormField
+                  id="ai_count"
+                  label="Tests to propose"
+                  type="number"
+                  required
+                  min={1}
+                  max={15}
+                  hint="1 to 15 inputs"
+                  value={aiForm.count}
+                  onChange={(e) => setAiForm((c) => ({ ...c, count: e.target.value }))}
+                  error={aiErrors.count}
+                />
+              </div>
+
+              <div className="col-md-6">
+                <FormField
+                  id="ai_io_notes"
+                  label="Input/output constraints (optional)"
+                  maxLength={1000}
+                  placeholder="e.g. One integer 0 to 1000 per line; negative inputs not allowed"
+                  value={aiForm.io_notes}
+                  onChange={(e) => setAiForm((c) => ({ ...c, io_notes: e.target.value }))}
+                  error={aiErrors.io_notes}
+                />
+              </div>
+
+              <div className="col-md-3 d-flex align-items-end" style={{ paddingTop: '1.75rem' }}>
+                <button
+                  type="submit"
+                  className="btn btn-success w-100"
+                  disabled={generatingAi || validating || publishing || !checklist.has_reference_solution}
+                >
+                  {generatingAi ? 'Generating…' : 'Generate tests'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {aiReport && (aiReport.skipped_duplicates > 0 || aiReport.discarded.length > 0 || aiReport.compile_output) && (
+            <div className="mt-3 pt-3 border-top">
+              <div className="d-flex flex-wrap gap-2 mb-2">
+                <span className="tag tag--lime">{aiReport.created_count} SAVED AS DRAFT</span>
+                {aiReport.skipped_duplicates > 0 && (
+                  <span className="tag">{aiReport.skipped_duplicates} DUPLICATE(S) SKIPPED</span>
+                )}
+                {aiReport.discarded.length > 0 && (
+                  <span className="tag tag--danger">
+                    {aiReport.discarded.length} DISCARDED BY JUDGE0
+                  </span>
+                )}
+              </div>
+
+              {aiReport.compile_output && (
+                <pre className="result-pre result-pre--error mb-2">
+                  <code>{aiReport.compile_output}</code>
+                </pre>
+              )}
+
+              {aiReport.discarded.length > 0 && (
+                <details>
+                  <summary className="small fw-bold" style={{ cursor: 'pointer' }}>
+                    View discarded inputs ({aiReport.discarded.length})
+                  </summary>
+                  <ul className="history mt-2">
+                    {aiReport.discarded.map((item, idx) => (
+                      <li key={idx}>
+                        <span className="tag tag--danger">{item.reason}</span>
+                        <span className="tag">{item.category}</span>
+                        <code className="grow">{item.stdin === '' ? '(empty)' : item.stdin}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Section 4: Add / edit manual test case */}
       {!readOnly && (
         <section id="test-editor" className="panel mb-4">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
               <p className="tech-label mb-1">
-                {editingTestId === null ? '03 // ADD TEST CASE' : `03 // EDIT TEST #${editingTestId}`}
+                {editingTestId === null ? '04 // ADD TEST CASE' : `04 // EDIT TEST #${editingTestId}`}
               </p>
               <h2 className="h5 mb-0">
                 {editingTestId === null ? 'Add manual test case' : 'Edit test case'}
@@ -1004,16 +1218,30 @@ export default function InstructorExerciseBuilderPage() {
         </section>
       )}
 
-      {/* Section 4: Test-case table */}
+      {/* Section 5: Test-case table */}
       <section className="panel">
-        <p className="tech-label mb-3">
-          TEST CASES ({tests.length}) — {checklist.approved_count} APPROVED,{' '}
-          {checklist.draft_count} DRAFT
-        </p>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <p className="tech-label mb-0">
+            05 // TEST CASES ({tests.length}) — {checklist.approved_count} APPROVED,{' '}
+            {checklist.draft_count} DRAFT
+          </p>
+
+          {!readOnly && checklist.draft_count > 0 && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={approvingAll || busyTestId !== null}
+              onClick={handleApproveAllDrafts}
+            >
+              {approvingAll ? 'Approving…' : `Approve all drafts (${checklist.draft_count})`}
+            </button>
+          )}
+        </div>
 
         {tests.length === 0 ? (
           <p className="text-secondary mb-0">
-            No test cases yet. Add at least 3 approved tests before publishing.
+            No test cases yet. Generate tests with AI above or add at least 3 approved manual tests
+            before publishing.
           </p>
         ) : (
           <div className="table-responsive">
@@ -1043,7 +1271,9 @@ export default function InstructorExerciseBuilderPage() {
                     </td>
                     <td>
                       <div className="d-flex flex-wrap gap-1">
-                        <span className={test.status === 'approved' ? 'tag tag--lime' : 'tag tag--dark'}>
+                        <span
+                          className={test.status === 'approved' ? 'tag tag--lime' : 'tag tag--dark'}
+                        >
                           {test.status}
                         </span>
                         <span className="tag">{test.is_hidden ? 'hidden' : 'visible'}</span>
@@ -1051,6 +1281,9 @@ export default function InstructorExerciseBuilderPage() {
                         <span className="tag">{test.compare_mode}</span>
                         {test.source === 'ai_suggested' && <span className="tag">AI</span>}
                       </div>
+                      {aiReasonsById[test.id] && (
+                        <div className="small text-secondary mt-1">{aiReasonsById[test.id]}</div>
+                      )}
                     </td>
                     {!readOnly && (
                       <td className="text-nowrap">
@@ -1058,7 +1291,7 @@ export default function InstructorExerciseBuilderPage() {
                           <button
                             type="button"
                             className="btn btn-outline-primary btn-sm"
-                            disabled={busyTestId === test.id}
+                            disabled={busyTestId === test.id || approvingAll}
                             onClick={() => handleToggleTestStatus(test)}
                           >
                             {test.status === 'approved' ? 'Draft' : 'Approve'}
@@ -1066,7 +1299,7 @@ export default function InstructorExerciseBuilderPage() {
                           <button
                             type="button"
                             className="btn btn-outline-primary btn-sm"
-                            disabled={busyTestId === test.id}
+                            disabled={busyTestId === test.id || approvingAll}
                             onClick={() => startEditTest(test)}
                           >
                             Edit
@@ -1074,7 +1307,7 @@ export default function InstructorExerciseBuilderPage() {
                           <button
                             type="button"
                             className="btn btn-outline-danger btn-sm"
-                            disabled={busyTestId === test.id}
+                            disabled={busyTestId === test.id || approvingAll}
                             onClick={() => handleDeleteTest(test)}
                           >
                             Delete
