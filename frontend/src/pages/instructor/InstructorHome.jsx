@@ -117,7 +117,7 @@ export default function InstructorHome() {
           <p className="tech-label mb-2">CODING EXERCISES</p>
           <p className="big-number">{summary.total_exercises}</p>
           <p className="small text-secondary mt-3 mb-0">
-            {summary.own_exercises} yours · Exercise builder coming in Part 3.
+            {summary.own_exercises} yours · Open any lesson to manage exercises and tests.
           </p>
         </article>
       </div>
@@ -139,7 +139,8 @@ export default function InstructorHome() {
 
         {recentActivity.length === 0 ? (
           <p className="text-secondary mb-0">
-            No actions logged yet. Create or update a path, lesson or quiz to see your history here.
+            No actions logged yet. Create or update a path, lesson, quiz or exercise to see your
+            history here.
           </p>
         ) : (
           <ul className="history">

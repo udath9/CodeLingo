@@ -168,12 +168,20 @@ export default function InstructorLessonEditorPage() {
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
           {!isNew && (
-            <Link
-              className="btn btn-outline-primary btn-sm"
-              to={`/instructor/lessons/${lessonId}/quiz`}
-            >
-              Quiz builder →
-            </Link>
+            <>
+              <Link
+                className="btn btn-outline-primary btn-sm"
+                to={`/instructor/lessons/${lessonId}/quiz`}
+              >
+                Quiz builder →
+              </Link>
+              <Link
+                className="btn btn-outline-primary btn-sm"
+                to={`/instructor/lessons/${lessonId}/exercises`}
+              >
+                Exercises →
+              </Link>
+            </>
           )}
           <span className={form.is_published ? 'tag tag--lime' : 'tag tag--dark'}>
             {form.is_published ? 'Published' : 'Draft'}

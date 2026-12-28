@@ -49,3 +49,40 @@ export const updateInstructorQuestion = (questionId, data) =>
 
 export const deleteInstructorQuestion = (questionId) =>
   apiFetch(`/instructor/questions/${questionId}`, { method: 'DELETE' })
+
+// Coding exercises & test cases
+export const listInstructorLessonExercises = (lessonId) =>
+  apiFetch(`/instructor/lessons/${lessonId}/exercises`)
+
+export const getInstructorExercise = (exerciseId) =>
+  apiFetch(`/instructor/exercises/${exerciseId}`)
+
+export const createInstructorExercise = (data) =>
+  apiFetch('/instructor/exercises', { method: 'POST', body: data })
+
+export const updateInstructorExercise = (exerciseId, data) =>
+  apiFetch(`/instructor/exercises/${exerciseId}`, { method: 'PUT', body: data })
+
+export const deleteInstructorExercise = (exerciseId) =>
+  apiFetch(`/instructor/exercises/${exerciseId}`, { method: 'DELETE' })
+
+export const createInstructorTest = (exerciseId, data) =>
+  apiFetch(`/instructor/exercises/${exerciseId}/tests`, { method: 'POST', body: data })
+
+export const updateInstructorTest = (testId, data) =>
+  apiFetch(`/instructor/tests/${testId}`, { method: 'PUT', body: data })
+
+export const deleteInstructorTest = (testId) =>
+  apiFetch(`/instructor/tests/${testId}`, { method: 'DELETE' })
+
+export const validateInstructorReference = (exerciseId, scope = 'all') =>
+  apiFetch(`/instructor/exercises/${exerciseId}/validate-reference`, {
+    method: 'POST',
+    body: { scope },
+  })
+
+export const publishInstructorExercise = (exerciseId) =>
+  apiFetch(`/instructor/exercises/${exerciseId}/publish`, { method: 'POST', body: {} })
+
+export const unpublishInstructorExercise = (exerciseId) =>
+  apiFetch(`/instructor/exercises/${exerciseId}/unpublish`, { method: 'POST', body: {} })

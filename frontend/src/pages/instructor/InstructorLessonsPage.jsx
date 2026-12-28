@@ -200,6 +200,12 @@ export default function InstructorLessonsPage() {
                         >
                           Quiz ({lesson.question_count})
                         </Link>
+                        <Link
+                          className="btn btn-outline-primary btn-sm"
+                          to={`/instructor/lessons/${lesson.id}/exercises`}
+                        >
+                          Exercises ({lesson.exercise_count})
+                        </Link>
                         {lesson.can_edit && (
                           <>
                             <button

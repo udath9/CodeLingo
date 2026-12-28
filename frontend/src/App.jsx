@@ -4,6 +4,8 @@ import AdminAchievementsPage from './pages/admin/AdminAchievementsPage.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import AdminInstructorHistoryPage from './pages/admin/AdminInstructorHistoryPage.jsx'
 import AdminUsersPage from './pages/admin/AdminUsersPage.jsx'
+import InstructorExerciseBuilderPage from './pages/instructor/InstructorExerciseBuilderPage.jsx'
+import InstructorExercisesPage from './pages/instructor/InstructorExercisesPage.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
 import InstructorLessonEditorPage from './pages/instructor/InstructorLessonEditorPage.jsx'
 import InstructorLessonsPage from './pages/instructor/InstructorLessonsPage.jsx'
@@ -24,6 +26,9 @@ import RegisterPage from './pages/public/RegisterPage.jsx'
 import StatusPage from './pages/public/StatusPage.jsx'
 import GuestRoute from './routes/GuestRoute.jsx'
 import ProtectedRoute from './routes/ProtectedRoute.jsx'
+
+const INSTRUCTOR_ROLES = ['instructor', 'admin']
+const ADMIN_ROLES = ['admin']
 
 export default function App() {
   return (
@@ -52,7 +57,7 @@ export default function App() {
         </Route>
 
         {/* Instructors and admins */}
-        <Route element={<ProtectedRoute roles={['instructor', 'admin']} />}>
+        <Route element={<ProtectedRoute roles={INSTRUCTOR_ROLES} />}>
           <Route path="/instructor" element={<InstructorHome />} />
           <Route path="/instructor/paths" element={<InstructorPathsPage />} />
           <Route path="/instructor/paths/:pathId/lessons" element={<InstructorLessonsPage />} />
@@ -68,10 +73,18 @@ export default function App() {
             path="/instructor/lessons/:lessonId/quiz"
             element={<InstructorQuizBuilderPage />}
           />
+          <Route
+            path="/instructor/lessons/:lessonId/exercises"
+            element={<InstructorExercisesPage />}
+          />
+          <Route
+            path="/instructor/exercises/:exerciseId/edit"
+            element={<InstructorExerciseBuilderPage />}
+          />
         </Route>
 
         {/* Admins only */}
-        <Route element={<ProtectedRoute roles={['admin']} />}>
+        <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
           <Route path="/admin" element={<AdminHome />} />
           <Route path="/admin/achievements" element={<AdminAchievementsPage />} />
           <Route path="/admin/instructor-history" element={<AdminInstructorHistoryPage />} />
