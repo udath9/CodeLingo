@@ -163,10 +163,10 @@ final class InstructorAiTestService
                     $compileOutput = ExerciseGrader::clean((string) ($result['compile_output'] ?? ''));
                 }
                 $discarded[] = [
-                    'stdin'    => $case['stdin'],
-                    'category' => $case['category'],
+                    'stdin'     => $case['stdin'],
+                    'category'  => $case['category'],
                     'ai_reason' => $case['reason'],
-                    'reason'   => $reason,
+                    'reason'    => $reason,
                 ];
                 continue;
             }
@@ -249,9 +249,11 @@ final class InstructorAiTestService
         for ($attempt = 1; $attempt <= 2; $attempt++) {
             try {
                 $response = $ai->generate($systemPrompt, $userMessage, [
+                    'thinking'          => 'low',
                     'max_output_tokens' => 2048,
                 ]);
             } catch (AiUnavailableException $e) {
+                error_log('AI testgen failed (' . $ai->model() . '): ' . $e->getMessage());
                 $this->interactions->log(
                     $actorId,
                     null,

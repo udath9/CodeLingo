@@ -10,7 +10,7 @@ namespace CodeLingo\Services\Ai;
  */
 final class TestGenPrompt
 {
-    public const VERSION = 'testgen-v1';
+    public const VERSION = 'testgen-v2';
 
     private const MAX_PROBLEM_CHARS = 4000;
     private const MAX_REFERENCE_CHARS = 6000;
@@ -25,7 +25,8 @@ final class TestGenPrompt
             'Propose diverse stdin inputs covering typical cases, boundary values (0, 1, minimum, maximum), edge cases, and tricky beginner mistakes (off-by-one, negative or empty input where valid).',
             'Follow the input format exactly and do not duplicate any input already listed in <existing_inputs>.',
             'Do NOT provide expected outputs.',
-            'Respond with JSON only, no markdown code fences and no extra text: a JSON array of objects, each with exactly these fields:',
+            'Respond with a single JSON object only, no markdown code fences and no extra text, in this exact shape: {"tests": [...]}.',
+            'Each item in the "tests" array must be an object with exactly these fields:',
             '- "stdin" (string, exact text fed to standard input)',
             '- "category" (one of: "typical", "boundary", "edge", "tricky")',
             '- "reason" (one short sentence explaining what this case tests)',
