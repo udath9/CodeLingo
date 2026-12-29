@@ -1,8 +1,11 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useProgress } from '../context/ProgressContext.jsx'
+import { useOnlineStatus } from '../hooks/useOnlineStatus.js'
+import { usePwaInstall } from '../hooks/usePwaInstall.js'
 import { homePathFor } from '../routes/homePath.js'
 import Logo from './Logo.jsx'
+import PwaBanners from './PwaBanners.jsx'
 
 // `short` is the label used in the cramped mobile bottom bar.
 // `end: true` stops `/admin` or `/instructor` from staying active on sub-pages.
@@ -50,6 +53,8 @@ const linkClass = ({ isActive }) => `side-link${isActive ? ' is-active' : ''}`
 export default function AppLayout() {
   const { user, loading, logout } = useAuth()
   const { data: progress } = useProgress()
+  const isOnline = useOnlineStatus()
+  const { canInstall, promptInstall, showIosHint, dismissIosHint } = usePwaInstall()
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -63,12 +68,30 @@ export default function AppLayout() {
     </a>
   )
 
+  const iosBanner = showIosHint ? (
+    <div className="pwa-ios-hint" role="note">
+      <span>
+        Install CodeLingo on iOS: tap <strong>Share</strong> then{' '}
+        <strong>Add to Home Screen</strong>.
+      </span>
+      <button
+        type="button"
+        className="btn btn-outline-primary btn-sm"
+        onClick={dismissIosHint}
+        aria-label="Dismiss install tip"
+      >
+        Got it
+      </button>
+    </div>
+  ) : null
+
   // Still asking the server who we are: show only the page (its own spinner).
   if (loading) {
     return (
       <>
         {skipLink}
         <main id="main" className="public-main">
+          <PwaBanners />
           <Outlet />
         </main>
       </>
@@ -81,7 +104,16 @@ export default function AppLayout() {
         {skipLink}
         <header className="public-head on-dark">
           <Brand to="/" />
-          <div className="d-flex gap-2">
+          <div className="d-flex align-items-center gap-2">
+            {canInstall && (
+              <button
+                type="button"
+                className="btn btn-outline-primary btn-sm"
+                onClick={promptInstall}
+              >
+                Install app
+              </button>
+            )}
             <Link className="btn btn-outline-primary btn-sm" to="/login">
               Log in
             </Link>
@@ -91,6 +123,8 @@ export default function AppLayout() {
           </div>
         </header>
         <main id="main" className="public-main">
+          <PwaBanners />
+          {iosBanner}
           <Outlet />
         </main>
       </>
@@ -118,10 +152,20 @@ export default function AppLayout() {
         </nav>
 
         <div className="side-user">
+          {canInstall && (
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm w-100 mb-3"
+              onClick={promptInstall}
+            >
+              + Install app
+            </button>
+          )}
           <p className="tech-label mb-1">UID-{String(user.id).padStart(4, '0')}</p>
           <p className="side-name">{user.display_name}</p>
           <div className="d-flex flex-wrap gap-2 mb-3">
             <span className="tag tag--lime">{user.role}</span>
+            {!isOnline && <span className="tag">OFFLINE</span>}
             {isLearner && progress && <span className="tag">LVL {progress.xp.level}</span>}
             {isLearner && progress && <span className="tag">STREAK {progress.streak.current}</span>}
           </div>
@@ -143,6 +187,15 @@ export default function AppLayout() {
       <header className="topbar on-dark">
         <Brand to={homePathFor(user.role)} />
         <div className="d-flex align-items-center gap-2">
+          {canInstall && (
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm"
+              onClick={promptInstall}
+            >
+              Install
+            </button>
+          )}
           {isLearner && progress && <span className="tag tag--lime">LVL {progress.xp.level}</span>}
           <Link className="btn btn-primary btn-sm" to="/profile">
             Profile
@@ -155,6 +208,8 @@ export default function AppLayout() {
 
       <main id="main" className="app-main">
         <div className="page">
+          <PwaBanners />
+          {iosBanner}
           <Outlet />
         </div>
       </main>

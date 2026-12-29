@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getExercise, runExercise, submitExercise } from '../../api/exercises.js'
 import CodeEditor from '../../components/CodeEditor.jsx'
+import HintPanel from '../../components/HintPanel.jsx'
 import MarkdownContent from '../../components/MarkdownContent.jsx'
 import PageSpinner from '../../components/PageSpinner.jsx'
 import ResultsPanel from '../../components/ResultsPanel.jsx'
-import HintPanel from '../../components/HintPanel.jsx'
 import RewardModal from '../../components/RewardModal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useProgress } from '../../context/ProgressContext.jsx'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
 
 // Drafts survive a page refresh (but not closing the tab). Storage can fail, so every call is guarded.
 function readDraft(key) {
@@ -37,6 +38,7 @@ export default function ExercisePage() {
   const { id } = useParams()
   const { user } = useAuth()
   const { refresh } = useProgress()
+  const isOnline = useOnlineStatus()
   const draftKey = `codelingo:draft:${user.id}:${id}`
 
   const [attempt, setAttempt] = useState(0)
@@ -118,14 +120,26 @@ export default function ExercisePage() {
 
   if (load.status === 'error') {
     return (
-      <>
+      <div className="panel">
         <div className="alert alert-danger" role="alert">
-          Could not load the exercise: {load.error}
+          {!isOnline
+            ? 'Coding exercises require an internet connection to load, run Java code and request AI hints.'
+            : `Could not load the exercise: ${load.error}`}
         </div>
-        <button className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </button>
-      </>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!isOnline}
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Try again
+          </button>
+          <Link className="btn btn-outline-primary" to="/learn">
+            Back to the path
+          </Link>
+        </div>
+      </div>
     )
   }
 
@@ -138,7 +152,10 @@ export default function ExercisePage() {
   }
 
   function handleReset() {
-    if (code !== exercise.starter_code && !window.confirm('Reset your code to the starting code? Your changes will be lost.')) {
+    if (
+      code !== exercise.starter_code &&
+      !window.confirm('Reset your code to the starting code? Your changes will be lost.')
+    ) {
       return
     }
     setCode(exercise.starter_code)
@@ -146,7 +163,7 @@ export default function ExercisePage() {
   }
 
   async function execute(kind) {
-    if (busy || cooling) return
+    if (!isOnline || busy || cooling) return
 
     setBusy(kind)
     setError('')
@@ -214,6 +231,13 @@ export default function ExercisePage() {
         </div>
       </header>
 
+      {!isOnline && (
+        <div className="alert alert-info" role="status">
+          You&apos;re offline. You can keep editing your Java draft (saved automatically in this
+          tab), then reconnect to Run, Submit or request AI hints.
+        </div>
+      )}
+
       <div className="seg d-lg-none mb-3" role="group" aria-label="Exercise sections">
         <button type="button" aria-pressed={pane === 'task'} onClick={() => setPane('task')}>
           Task
@@ -230,7 +254,8 @@ export default function ExercisePage() {
         <section className={`${paneClass('task')} ex-task panel`} aria-label="Task">
           <MarkdownContent>{exercise.instructions_md}</MarkdownContent>
           <p className="tech-label mt-3 mb-0">
-            {visibleTests.length} EXAMPLE TEST{visibleTests.length === 1 ? '' : 'S'} (RUN) · {hiddenCount} HIDDEN (SUBMIT) · {totalTests} IN TOTAL
+            {visibleTests.length} EXAMPLE TEST{visibleTests.length === 1 ? '' : 'S'} (RUN) ·{' '}
+            {hiddenCount} HIDDEN (SUBMIT) · {totalTests} IN TOTAL
           </p>
         </section>
 
@@ -239,28 +264,47 @@ export default function ExercisePage() {
             <CodeEditor value={code} onChange={handleChange} readOnly={Boolean(busy)} />
 
             <div className="ex-actions">
-              <button type="button" className="btn btn-outline-primary" disabled={Boolean(busy) || cooling} onClick={() => execute('run')}>
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                disabled={!isOnline || Boolean(busy) || cooling}
+                onClick={() => execute('run')}
+              >
                 {busy === 'run' ? 'Running…' : 'Run'}
               </button>
-              <button type="button" className="btn btn-primary" disabled={Boolean(busy) || cooling} onClick={() => execute('submit')}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!isOnline || Boolean(busy) || cooling}
+                onClick={() => execute('submit')}
+              >
                 {busy === 'submit' ? 'Grading…' : 'Submit'}
               </button>
-              <button type="button" className="btn btn-outline-secondary btn-sm" disabled={Boolean(busy)} onClick={handleReset}>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm"
+                disabled={Boolean(busy)}
+                onClick={handleReset}
+              >
                 Reset
               </button>
-                            <button
+              <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm"
                 onClick={() => {
                   setPane('results')
-                  setTimeout(() => document.getElementById('hint-heading')?.scrollIntoView({ block: 'center' }), 50)
+                  setTimeout(
+                    () => document.getElementById('hint-heading')?.scrollIntoView({ block: 'center' }),
+                    50
+                  )
                 }}
               >
                 Hints
               </button>
             </div>
             <p className="tech-label mt-3 mb-0">
-              RUN CHECKS THE EXAMPLES ONLY. SUBMIT GRADES EVERYTHING. KEYBOARD: PRESS ESC, THEN TAB, TO LEAVE THE EDITOR.
+              RUN CHECKS THE EXAMPLES ONLY. SUBMIT GRADES EVERYTHING. KEYBOARD: PRESS ESC, THEN TAB,
+              TO LEAVE THE EDITOR.
             </p>
           </section>
 
@@ -272,9 +316,14 @@ export default function ExercisePage() {
             )}
 
             <ResultsPanel view={view} busy={busy} />
-            
+
             <div className="mt-3">
-              <HintPanel exerciseId={exercise.id} attemptId={failedAttemptId} xpReward={exercise.xp_reward} passed={passed} />
+              <HintPanel
+                exerciseId={exercise.id}
+                attemptId={failedAttemptId}
+                xpReward={exercise.xp_reward}
+                passed={passed}
+              />
             </div>
 
             {passed && view?.kind === 'submit' && view.passed && lessonInfo && (
@@ -284,7 +333,10 @@ export default function ExercisePage() {
                   <>
                     <p className="fw-semibold">🎉 Lesson complete!</p>
                     {lessonInfo.next_lesson_id ? (
-                      <Link className="btn btn-success btn-lg" to={`/lessons/${lessonInfo.next_lesson_id}`}>
+                      <Link
+                        className="btn btn-success btn-lg"
+                        to={`/lessons/${lessonInfo.next_lesson_id}`}
+                      >
                         Next lesson →
                       </Link>
                     ) : (
@@ -295,7 +347,10 @@ export default function ExercisePage() {
                   </>
                 ) : (
                   <>
-                    <p>Exercise done. Finish the rest of the lesson (the quiz and any other exercises) to complete it.</p>
+                    <p>
+                      Exercise done. Finish the rest of the lesson (the quiz and any other
+                      exercises) to complete it.
+                    </p>
                     <Link className="btn btn-primary" to={`/lessons/${lesson.id}`}>
                       Back to the lesson
                     </Link>

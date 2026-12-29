@@ -5,13 +5,15 @@ import MarkdownContent from '../../components/MarkdownContent.jsx'
 import PageSpinner from '../../components/PageSpinner.jsx'
 import QuestionCard, { emptyAnswer, hasAnswer } from '../../components/QuestionCard.jsx'
 import QuizResults from '../../components/QuizResults.jsx'
-import '../../styles/quiz.css'
 import RewardModal from '../../components/RewardModal.jsx'
 import { useProgress } from '../../context/ProgressContext.jsx'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus.js'
+import '../../styles/quiz.css'
 
 export default function QuizPage() {
   const { id } = useParams()
   const { refresh } = useProgress()
+  const isOnline = useOnlineStatus()
 
   // Loading the quiz
   const [attempt, setAttempt] = useState(0)
@@ -82,14 +84,26 @@ export default function QuizPage() {
 
   if (load.status === 'error') {
     return (
-      <>
+      <div className="panel">
         <div className="alert alert-danger" role="alert">
-          Could not load the quiz: {load.error}
+          {!isOnline
+            ? 'Quizzes require an internet connection to load and grade answers.'
+            : `Could not load the quiz: ${load.error}`}
         </div>
-        <button className="btn btn-primary" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </button>
-      </>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!isOnline}
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Try again
+          </button>
+          <Link className="btn btn-outline-primary" to="/learn">
+            Back to the path
+          </Link>
+        </div>
+      </div>
     )
   }
 
@@ -101,7 +115,7 @@ export default function QuizPage() {
 
   async function handleCheck(event) {
     event.preventDefault()
-    if (busy || feedback || !hasAnswer(question.type, draft)) return
+    if (!isOnline || busy || feedback || !hasAnswer(question.type, draft)) return
 
     setBusy(true)
     setError('')
@@ -126,6 +140,7 @@ export default function QuizPage() {
   }
 
   async function handleSubmit() {
+    if (!isOnline) return
     setBusy(true)
     setError('')
     try {
@@ -151,17 +166,17 @@ export default function QuizPage() {
   }
 
   if (result) {
-  return (
-    <>
-      <RewardModal
-        key={result.attempt.id}
-        rewards={result.rewards}
-        onClose={() => setResult((current) => (current ? { ...current, rewards: null } : current))}
-      />
-      <QuizResults quiz={quiz} result={result} answers={answers} onRetry={handleRetry} />
-    </>
-  )
-}
+    return (
+      <>
+        <RewardModal
+          key={result.attempt.id}
+          rewards={result.rewards}
+          onClose={() => setResult((current) => (current ? { ...current, rewards: null } : current))}
+        />
+        <QuizResults quiz={quiz} result={result} answers={answers} onRetry={handleRetry} />
+      </>
+    )
+  }
 
   const answered = index + (feedback ? 1 : 0)
   const percent = Math.round((answered / total) * 100)
@@ -176,6 +191,12 @@ export default function QuizPage() {
         Pass mark {quiz.quiz.pass_percent}%
         {quiz.best ? ` · Your best: ${Math.round(quiz.best.percent)}%` : ''}
       </p>
+
+      {!isOnline && (
+        <div className="alert alert-info" role="status">
+          You&apos;re offline. Reconnect to check answers or submit this quiz.
+        </div>
+      )}
 
       <div
         className="progress mb-1"
@@ -220,9 +241,9 @@ export default function QuizPage() {
           <button
             type="submit"
             className="btn btn-primary btn-lg w-100"
-            disabled={busy || !hasAnswer(question.type, draft)}
+            disabled={!isOnline || busy || !hasAnswer(question.type, draft)}
           >
-            {busy ? 'Checking…' : 'Check'}
+            {!isOnline ? 'Offline — reconnect to check' : busy ? 'Checking…' : 'Check'}
           </button>
         )}
 
@@ -233,8 +254,13 @@ export default function QuizPage() {
         )}
 
         {feedback && isLast && (
-          <button type="button" className="btn btn-primary btn-lg w-100" onClick={handleSubmit} disabled={busy}>
-            {busy ? 'Scoring…' : 'See results'}
+          <button
+            type="button"
+            className="btn btn-primary btn-lg w-100"
+            onClick={handleSubmit}
+            disabled={!isOnline || busy}
+          >
+            {!isOnline ? 'Offline — reconnect to submit' : busy ? 'Scoring…' : 'See results'}
           </button>
         )}
       </form>
