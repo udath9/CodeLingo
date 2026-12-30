@@ -13,7 +13,7 @@ final class AiInteractionRepository
     public function log(
         int $userId,
         ?int $attemptId,
-        int $exerciseId,
+        ?int $exerciseId,
         string $kind,
         string $model,
         string $promptVersion,
@@ -68,7 +68,7 @@ final class AiInteractionRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /** Real AI calls of one kind (e.g. 'testgen') by this user since $sinceUtc. */
+    /** Real AI calls of one kind (e.g. 'testgen', 'composer') by this user since $sinceUtc. */
     public function countKindCallsSince(int $userId, string $kind, string $sinceUtc): int
     {
         $stmt = Database::connection()->prepare(

@@ -7,6 +7,7 @@ use CodeLingo\Controllers\AuthController;
 use CodeLingo\Controllers\ExerciseController;
 use CodeLingo\Controllers\HealthController;
 use CodeLingo\Controllers\HintController;
+use CodeLingo\Controllers\InstructorComposerController;
 use CodeLingo\Controllers\InstructorContentController;
 use CodeLingo\Controllers\InstructorExerciseController;
 use CodeLingo\Controllers\InstructorQuizController;
@@ -96,6 +97,13 @@ return static function (RouteCollector $r): void {
     $r->addRoute('POST', '/instructor/exercises/{id:\d+}/publish', [InstructorExerciseController::class, 'publish', ['auth', 'role:instructor,admin']]);
     $r->addRoute('POST', '/instructor/exercises/{id:\d+}/unpublish', [InstructorExerciseController::class, 'unpublish', ['auth', 'role:instructor,admin']]);
     $r->addRoute('POST', '/instructor/exercises/{id:\d+}/generate-tests', [InstructorExerciseController::class, 'generateTests', ['auth', 'role:instructor,admin']]);
+
+    // Instructor AI Curriculum Composer (instructors and admins)
+    $r->addRoute('GET', '/instructor/composer/sessions', [InstructorComposerController::class, 'listSessions', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/composer/sessions', [InstructorComposerController::class, 'createSession', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('GET', '/instructor/composer/sessions/{id:\d+}', [InstructorComposerController::class, 'showSession', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('DELETE', '/instructor/composer/sessions/{id:\d+}', [InstructorComposerController::class, 'deleteSession', ['auth', 'role:instructor,admin']]);
+    $r->addRoute('POST', '/instructor/composer/sessions/{id:\d+}/message', [InstructorComposerController::class, 'sendMessage', ['auth', 'role:instructor,admin']]);
 
     // Admin (admins only)
     $r->addRoute('GET', '/admin/stats', [AdminController::class, 'stats', ['auth', 'role:admin']]);
