@@ -295,7 +295,8 @@ final class ComposerPatchValidator
         try {
             $clean = ExerciseFormValidator::validateExercise($candidate, false);
         } catch (ApiException $e) {
-            $firstError = $e->fields !== [] ? reset($e->fields) : $e->getMessage();
+            $errors = array_values($e->fields);
+            $firstError = $errors !== [] ? (string) $errors[0] : $e->getMessage();
             $warnings[] = 'Skipped exercise update: ' . $firstError;
             return ['exercise' => null, 'warnings' => $warnings];
         }
