@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CodeLingo\Controllers;
 
+use CodeLingo\Services\ComposerCommitService;
 use CodeLingo\Services\ComposerVerificationService;
 use CodeLingo\Services\InstructorComposerService;
 use CodeLingo\Support\Request;
@@ -44,6 +45,12 @@ final class InstructorComposerController
     public function verify(Request $request, array $params = []): void
     {
         $result = (new ComposerVerificationService())->verifySession((int) $params['id'], (array) $request->user());
+        Response::ok($result);
+    }
+
+    public function commit(Request $request, array $params = []): void
+    {
+        $result = (new ComposerCommitService())->commitSession((int) $params['id'], (array) $request->user(), $request->body());
         Response::ok($result);
     }
 }
