@@ -22,6 +22,7 @@ function navItemsFor(role) {
   if (role === 'instructor') {
     return [
       { to: '/instructor', label: 'Home', short: 'Home', end: true },
+      { to: '/instructor/composer', label: 'AI Composer', short: 'Compose' },
       { to: '/instructor/paths', label: 'Paths & Lessons', short: 'Content' },
       { to: '/learn', label: 'Learner View', short: 'Preview' },
     ]

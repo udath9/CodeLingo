@@ -92,3 +92,33 @@ export const generateInstructorTests = (exerciseId, data) =>
     method: 'POST',
     body: data,
   })
+
+// AI Curriculum Composer (Phase 10–12)
+export const listComposerSessions = () => apiFetch('/instructor/composer/sessions')
+
+export const createComposerSession = (data) =>
+  apiFetch('/instructor/composer/sessions', { method: 'POST', body: data })
+
+export const getComposerSession = (sessionId) =>
+  apiFetch(`/instructor/composer/sessions/${sessionId}`)
+
+export const deleteComposerSession = (sessionId) =>
+  apiFetch(`/instructor/composer/sessions/${sessionId}`, { method: 'DELETE' })
+
+export const sendComposerMessage = (sessionId, message) =>
+  apiFetch(`/instructor/composer/sessions/${sessionId}/message`, {
+    method: 'POST',
+    body: { message },
+  })
+
+export const verifyComposerSession = (sessionId) =>
+  apiFetch(`/instructor/composer/sessions/${sessionId}/verify`, {
+    method: 'POST',
+    body: {},
+  })
+
+export const commitComposerSession = (sessionId, publish = false) =>
+  apiFetch(`/instructor/composer/sessions/${sessionId}/commit`, {
+    method: 'POST',
+    body: { publish },
+  })

@@ -4,6 +4,7 @@ import AdminAchievementsPage from './pages/admin/AdminAchievementsPage.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import AdminInstructorHistoryPage from './pages/admin/AdminInstructorHistoryPage.jsx'
 import AdminUsersPage from './pages/admin/AdminUsersPage.jsx'
+import InstructorComposerPage from './pages/instructor/InstructorComposerPage.jsx'
 import InstructorExerciseBuilderPage from './pages/instructor/InstructorExerciseBuilderPage.jsx'
 import InstructorExercisesPage from './pages/instructor/InstructorExercisesPage.jsx'
 import InstructorHome from './pages/instructor/InstructorHome.jsx'
@@ -59,6 +60,8 @@ export default function App() {
         {/* Instructors and admins */}
         <Route element={<ProtectedRoute roles={INSTRUCTOR_ROLES} />}>
           <Route path="/instructor" element={<InstructorHome />} />
+          <Route path="/instructor/composer" element={<InstructorComposerPage />} />
+          <Route path="/instructor/composer/:sessionId" element={<InstructorComposerPage />} />
           <Route path="/instructor/paths" element={<InstructorPathsPage />} />
           <Route path="/instructor/paths/:pathId/lessons" element={<InstructorLessonsPage />} />
           <Route
