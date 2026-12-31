@@ -5,10 +5,10 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { homePathFor } from '../../routes/homePath.js'
 
 const MECHANICS = [
-  { title: 'Learn', text: 'Bite-size Java lessons with clear examples.' },
-  { title: 'Quiz', text: 'Instant feedback on every single answer.' },
-  { title: 'Level up', text: 'Earn XP, keep streaks alive, collect badges.' },
-  { title: 'Code', text: 'Run real Java in a sandbox. Coming soon.' },
+  { title: 'Learn', text: 'Bite-size programming lessons with clear, runnable examples.' },
+  { title: 'Quiz', text: 'Instant feedback and explanations on every single answer.' },
+  { title: 'Code', text: 'Write and test real code in an isolated multi-language sandbox.' },
+  { title: 'Level up', text: 'Get AI hints when stuck, earn XP, keep streaks alive, and collect badges.' },
 ]
 
 export default function LandingPage() {
@@ -20,14 +20,15 @@ export default function LandingPage() {
     <>
       <section className="hero">
         <div>
-          <p className="tech-label mb-0">SYS.BOOT // BEGINNER JAVA // BETA</p>
+          <p className="tech-label mb-0">SYS.BOOT // INTERACTIVE CODING // MULTI-LANGUAGE</p>
           <h1 className="hero-title">
-            Learn <mark>Java.</mark>
+            Learn <mark>Code.</mark>
             <br />
             Level up.
           </h1>
           <p className="hero-lead">
-            Short lessons, quick quizzes and coding challenges. Earn XP, keep your streak alive and climb the leaderboard.
+            Short programming lessons, quick quizzes, and hands-on coding challenges across
+            languages. Earn XP, keep your streak alive, and climb the leaderboard.
           </p>
           <div className="d-flex flex-wrap gap-3 mt-4">
             {user ? (

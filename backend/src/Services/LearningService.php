@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace CodeLingo\Services;
 
+use CodeLingo\Repositories\ExerciseRepository;
 use CodeLingo\Repositories\LessonRepository;
 use CodeLingo\Repositories\PathRepository;
 use CodeLingo\Repositories\ProgressRepository;
 use CodeLingo\Support\ApiException;
-use CodeLingo\Repositories\ExerciseRepository;
 
 /** Business rules for browsing paths and lessons and completing lessons. */
 final class LearningService
 {
+    /** @var array<int,bool> */
+    private array $staffCache = [];
+
     public function __construct(
         private PathRepository $paths = new PathRepository(),
         private LessonRepository $lessons = new LessonRepository(),
@@ -22,7 +25,7 @@ final class LearningService
     ) {
     }
 
-    /** All published paths with this learner's progress counts. */
+    /** All published paths with course/language metadata and this user's progress counts. */
     public function listPaths(int $userId): array
     {
         $result = [];
@@ -30,6 +33,11 @@ final class LearningService
         foreach ($this->paths->listPublishedWithProgress($userId) as $row) {
             $result[] = [
                 'id'               => (int) $row['id'],
+                'course_id'        => (int) $row['course_id'],
+                'course_title'     => $row['course_title'],
+                'language_id'      => (int) $row['language_id'],
+                'language_name'    => $row['language_name'],
+                'language_slug'    => $row['language_slug'],
                 'title'            => $row['title'],
                 'description'      => $row['description'],
                 'difficulty_level' => $row['difficulty_level'],
@@ -49,6 +57,7 @@ final class LearningService
             throw new ApiException('not_found', 'Learning path not found.', 404);
         }
 
+        $isStaff = $this->isStaff($userId);
         $lessons = $this->lessonsWithStatus($pathId, $userId);
 
         // The "Continue learning" target: the first lesson that is open but not finished.
@@ -63,16 +72,22 @@ final class LearningService
         return [
             'path' => [
                 'id'               => (int) $path['id'],
+                'course_id'        => (int) $path['course_id'],
+                'course_title'     => $path['course_title'],
+                'language_id'      => (int) $path['language_id'],
+                'language_name'    => $path['language_name'],
+                'language_slug'    => $path['language_slug'],
                 'title'            => $path['title'],
                 'description'      => $path['description'],
                 'difficulty_level' => $path['difficulty_level'],
             ],
-            'lessons'        => $lessons,
-            'next_lesson_id' => $nextLessonId,
+            'lessons'          => $lessons,
+            'next_lesson_id'   => $nextLessonId,
+            'preview_unlocked' => $isStaff,
         ];
     }
 
-    /** A lesson's content. Locked lessons are refused. */
+    /** A lesson's content. Locked lessons are refused for learners (always unlocked for staff). */
     public function getLesson(int $lessonId, int $userId): array
     {
         $lesson = $this->lessons->findPublishedById($lessonId);
@@ -102,7 +117,7 @@ final class LearningService
     }
 
     /**
-     * Checks that a lesson exists and is unlocked for this learner (throws 404 or 403 otherwise).
+     * Checks that a lesson exists and is unlocked for this user (throws 404 or 403 otherwise).
      * Returns the lesson's list entry plus the ids of the previous and next lessons.
      *
      * @return array{entry: array<string,mixed>, prev_lesson_id: ?int, next_lesson_id: ?int}
@@ -214,9 +229,10 @@ final class LearningService
         throw new ApiException('not_found', 'Lesson not found.', 404);
     }
 
-    /** Lessons of a path in the shape the API returns. */
+    /** Lessons of a path in the shape the API returns. Staff users see all published lessons unlocked. */
     private function lessonsWithStatus(int $pathId, int $userId): array
     {
+        $isStaff = $this->isStaff($userId);
         $rows = LessonStatusCalculator::annotate($this->lessons->listForPath($pathId, $userId));
 
         return array_map(static fn (array $row): array => [
@@ -224,10 +240,19 @@ final class LearningService
             'title'          => $row['title'],
             'order_no'       => (int) $row['order_no'],
             'xp_reward'      => (int) $row['xp_reward'],
-            'status'         => $row['status'],
+            'status'         => ($isStaff && $row['status'] === 'locked') ? 'available' : $row['status'],
             'quiz_id'        => $row['quiz_id'] === null ? null : (int) $row['quiz_id'],
             'has_quiz'       => $row['quiz_id'] !== null,
             'exercise_count' => (int) $row['exercise_count'],
         ], $rows);
+    }
+
+    private function isStaff(int $userId): bool
+    {
+        if (!array_key_exists($userId, $this->staffCache)) {
+            $this->staffCache[$userId] = $this->paths->isStaffUser($userId);
+        }
+
+        return $this->staffCache[$userId];
     }
 }

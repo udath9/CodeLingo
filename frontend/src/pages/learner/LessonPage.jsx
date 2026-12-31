@@ -64,8 +64,12 @@ export default function LessonPage() {
     }
   }
 
+  const backTo = state.data?.lesson?.path_id
+    ? `/learn?path=${state.data.lesson.path_id}`
+    : '/learn'
+
   const backLink = (
-    <Link to="/learn" className="btn btn-link px-0">
+    <Link to={backTo} className="btn btn-link px-0">
       ← Back to the path
     </Link>
   )
@@ -143,7 +147,7 @@ export default function LessonPage() {
                 Next lesson →
               </Link>
             ) : (
-              <Link className="btn btn-success btn-lg mt-2" to="/learn">
+              <Link className="btn btn-success btn-lg mt-2" to={backTo}>
                 You finished the path! Back to the map
               </Link>
             )}

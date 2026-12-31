@@ -9,11 +9,24 @@ use CodeLingo\Support\Database;
 /** All SQL about learning paths. */
 final class PathRepository
 {
-    /** Published paths (of published courses), with this learner's lesson counts. */
+    /** Instructors and admins can inspect all published lessons without sequential locks. */
+    public function isStaffUser(int $userId): bool
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT 1 FROM users WHERE id = :id AND role IN ('instructor', 'admin') LIMIT 1"
+        );
+        $stmt->execute(['id' =>$userId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    /** Published paths (of published courses), with language/course info and this learner's counts. */
     public function listPublishedWithProgress(int $userId): array
     {
         $stmt = Database::connection()->prepare(
-            "SELECT p.id, p.title, p.description, p.difficulty_level,
+            "SELECT p.id, p.course_id, c.title AS course_title,
+                    pl.id AS language_id, pl.name AS language_name, pl.slug AS language_slug,
+                    p.title, p.description, p.difficulty_level,
                     (SELECT COUNT(*) FROM lessons l
                       WHERE l.path_id = p.id AND l.is_published = 1) AS lesson_count,
                     (SELECT COUNT(*) FROM lessons l
@@ -22,10 +35,11 @@ final class PathRepository
                       WHERE l.path_id = p.id AND l.is_published = 1) AS completed_count
                FROM learning_paths p
                JOIN courses c ON c.id = p.course_id AND c.is_published = 1
+               JOIN programming_languages pl ON pl.id = c.language_id
               WHERE p.is_published = 1
-              ORDER BY p.order_no, p.id"
+              ORDER BY pl.id ASC, c.id ASC, p.order_no ASC, p.id ASC"
         );
-        $stmt->execute(['user_id' => $userId]);
+        $stmt->execute(['user_id' =>$userId]);
 
         return $stmt->fetchAll();
     }
@@ -33,14 +47,17 @@ final class PathRepository
     public function findPublishedById(int $id): ?array
     {
         $stmt = Database::connection()->prepare(
-            'SELECT p.id, p.title, p.description, p.difficulty_level
+            'SELECT p.id, p.course_id, c.title AS course_title,
+                    pl.id AS language_id, pl.name AS language_name, pl.slug AS language_slug,
+                    p.title, p.description, p.difficulty_level
                FROM learning_paths p
                JOIN courses c ON c.id = p.course_id AND c.is_published = 1
+               JOIN programming_languages pl ON pl.id = c.language_id
               WHERE p.id = :id AND p.is_published = 1
               LIMIT 1'
         );
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch();
+        $stmt->execute(['id' =>$id]);
+        $row =$stmt->fetch();
 
         return $row === false ? null : $row;
     }
@@ -51,8 +68,8 @@ final class PathRepository
         $stmt = Database::connection()->prepare(
             'SELECT id, created_by FROM learning_paths WHERE title = :title LIMIT 1'
         );
-        $stmt->execute(['title' => $title]);
-        $row = $stmt->fetch();
+        $stmt->execute(['title' =>$title]);
+        $row =$stmt->fetch();
 
         return $row === false ? null : $row;
     }
@@ -77,7 +94,7 @@ final class PathRepository
     public function courseExists(int $courseId): bool
     {
         $stmt = Database::connection()->prepare('SELECT 1 FROM courses WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => $courseId]);
+        $stmt->execute(['id' =>$courseId]);
 
         return $stmt->fetchColumn() !== false;
     }
@@ -117,8 +134,8 @@ final class PathRepository
               WHERE p.id = :id
               LIMIT 1"
         );
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch();
+        $stmt->execute(['id' =>$id]);
+        $row =$stmt->fetch();
 
         return $row === false ? null : $row;
     }
@@ -128,7 +145,7 @@ final class PathRepository
         $stmt = Database::connection()->prepare(
             'SELECT COALESCE(MAX(order_no), 0) + 1 FROM learning_paths WHERE course_id = :course_id'
         );
-        $stmt->execute(['course_id' => $courseId]);
+        $stmt->execute(['course_id' =>$courseId]);
 
         return (int) $stmt->fetchColumn();
     }
@@ -142,14 +159,7 @@ final class PathRepository
         bool $isPublished,
         int $createdBy
     ): int {
-        $pdo = Database::connection();
-        $stmt = $pdo->prepare(
-            'INSERT INTO learning_paths
-                (course_id, title, description, difficulty_level, order_no, is_published, created_by)
-             VALUES
-                (:course_id, :title, :description, :difficulty_level, :order_no, :is_published, :created_by)'
-        );
-        $stmt->execute([
+        $pdo = Database::connection();$stmt = $pdo->prepare( 'INSERT INTO learning_paths (course_id, title, description, difficulty_level, order_no, is_published, created_by) VALUES (:course_id, :title, :description, :difficulty_level, :order_no, :is_published, :created_by)' );$stmt->execute([
             'course_id'        => $courseId,
             'title'            => $title,
             'description'      => $description,
@@ -170,16 +180,7 @@ final class PathRepository
         int $orderNo,
         bool $isPublished
     ): void {
-        $stmt = Database::connection()->prepare(
-            'UPDATE learning_paths
-                SET title = :title,
-                    description = :description,
-                    difficulty_level = :difficulty_level,
-                    order_no = :order_no,
-                    is_published = :is_published
-              WHERE id = :id'
-        );
-        $stmt->execute([
+        $stmt = Database::connection()->prepare( 'UPDATE learning_paths SET title = :title, description = :description, difficulty_level = :difficulty_level, order_no = :order_no, is_published = :is_published WHERE id = :id' );$stmt->execute([
             'title'            => $title,
             'description'      => $description,
             'difficulty_level' => $difficulty,
@@ -192,7 +193,7 @@ final class PathRepository
     public function delete(int $id): bool
     {
         $stmt = Database::connection()->prepare('DELETE FROM learning_paths WHERE id = :id');
-        $stmt->execute(['id' => $id]);
+        $stmt->execute(['id' =>$id]);
 
         return $stmt->rowCount() > 0;
     }
@@ -202,14 +203,14 @@ final class PathRepository
     {
         $pdo = Database::connection();
 
-        $ownPaths = $pdo->prepare('SELECT COUNT(*) FROM learning_paths WHERE created_by = :uid');
-        $ownPaths->execute(['uid' => $userId]);
+        $ownPaths =$pdo->prepare('SELECT COUNT(*) FROM learning_paths WHERE created_by = :uid');
+        $ownPaths->execute(['uid' =>$userId]);
 
-        $ownLessons = $pdo->prepare('SELECT COUNT(*) FROM lessons WHERE created_by = :uid');
-        $ownLessons->execute(['uid' => $userId]);
+        $ownLessons =$pdo->prepare('SELECT COUNT(*) FROM lessons WHERE created_by = :uid');
+        $ownLessons->execute(['uid' =>$userId]);
 
-        $ownExercises = $pdo->prepare('SELECT COUNT(*) FROM coding_exercises WHERE created_by = :uid');
-        $ownExercises->execute(['uid' => $userId]);
+        $ownExercises =$pdo->prepare('SELECT COUNT(*) FROM coding_exercises WHERE created_by = :uid');
+        $ownExercises->execute(['uid' =>$userId]);
 
         return [
             'total_paths'       => (int) $pdo->query('SELECT COUNT(*) FROM learning_paths')->fetchColumn(),

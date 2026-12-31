@@ -123,7 +123,7 @@ export default function ExercisePage() {
       <div className="panel">
         <div className="alert alert-danger" role="alert">
           {!isOnline
-            ? 'Coding exercises require an internet connection to load, run Java code and request AI hints.'
+            ? 'Coding exercises require an internet connection to load, run code and request AI hints.'
             : `Could not load the exercise: ${load.error}`}
         </div>
         <div className="d-flex flex-wrap gap-2">
@@ -233,7 +233,7 @@ export default function ExercisePage() {
 
       {!isOnline && (
         <div className="alert alert-info" role="status">
-          You&apos;re offline. You can keep editing your Java draft (saved automatically in this
+          You&apos;re offline. You can keep editing your code draft (saved automatically in this
           tab), then reconnect to Run, Submit or request AI hints.
         </div>
       )}
